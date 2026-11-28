@@ -69,13 +69,13 @@
       <div class="room-top"><span class="room-title">10 ብር ጨዋታ</span><span class="room-timer" id="timer-10">20 ሰከንድ</span></div>
       <div class="room-info"><span>ተጫዋቾች: <b id="players-10">0</b></span><span>ደራሽ (80%): <b id="pot-10">0</b> ብር</span></div>
     </div>
-    <div class="room-card" onclick="openRoom('50')">
-      <div class="room-top"><span class="room-title">50 ብር ጨዋታ</span><span class="room-timer" id="timer-50">20 ሰከንድ</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-50">0</b></span><span>ደራሽ (80%): <b id="pot-50">0</b> ብር</span></div>
+    <div class="room-card" onclick="openRoom('20')">
+      <div class="room-top"><span class="room-title">20 ብር ጨዋታ</span><span class="room-timer" id="timer-20">20 ሰከንድ</span></div>
+      <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ (80%): <b id="pot-20">0</b> ብር</span></div>
     </div>
-    <div class="room-card" onclick="openRoom('100')">
-      <div class="room-top"><span class="room-title">100 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-100">እሁድ 10:00</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-100">0</b></span><span>ደራሽ (80%): <b id="pot-100">0</b> ብር</span></div>
+    <div class="room-card" onclick="openRoom('50')">
+      <div class="room-top"><span class="room-title">50 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-50">እሁድ 10:00</span></div>
+      <div class="room-info"><span>ተጫዋቾች: <b id="players-50">0</b></span><span>ደራሽ (80%): <b id="pot-50">0</b> ብር</span></div>
     </div>
   </div>
   <div id="select-view" class="hidden">
@@ -229,19 +229,19 @@
   socket.on('balance_update_user', function(d) { if (String(d.userId) === userId) document.getElementById('bal').innerText = d.balance; });
 
   setInterval(function() {
-    if (state['100'] && state['100'].active) return;
+    if (state['50'] && state['50'].active) return;
     const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' }));
     const t = new Date(now);
     t.setDate(now.getDate() + ((7 - now.getDay()) % 7));
     t.setHours(16, 0, 0, 0);
     if (now >= t) t.setDate(t.getDate() + 7);
     const diff = t - now;
-    document.getElementById('timer-100').innerText = Math.floor(diff/86400000) + 'ቀ : ' + Math.floor((diff/3600000)%24) + 'ሰ : ' + Math.floor((diff/60000)%60) + 'ደ : ' + Math.floor((diff/1000)%60) + 'ሴ';
+    document.getElementById('timer-50').innerText = Math.floor(diff/86400000) + 'ቀ : ' + Math.floor((diff/3600000)%24) + 'ሰ : ' + Math.floor((diff/60000)%60) + 'ደ : ' + Math.floor((diff/1000)%60) + 'ሴ';
   }, 1000);
 
   socket.on('lobby_state', function(rooms) {
     state = rooms;
-    ['10', '50'].forEach(function(r) {
+    ['10', '20'].forEach(function(r) {
       if (!rooms[r]) return;
       const el = document.getElementById('timer-' + r);
       el.innerText = rooms[r].active ? '🔴 እየተጫወቱ ነው' : rooms[r].timer + ' ሰከንድ';
@@ -250,10 +250,10 @@
       document.getElementById('pot-' + r).innerText = Math.floor(rooms[r].pot * 0.8);
       if (currentRoom === r && !rooms[r].active) document.getElementById('room-countdown').innerText = rooms[r].timer + ' ሰከንድ';
     });
-    if (rooms['100']) {
-      document.getElementById('players-100').innerText = rooms['100'].playersCount;
-      document.getElementById('pot-100').innerText = Math.floor(rooms['100'].pot * 0.8);
-      if (rooms['100'].active) { const t100 = document.getElementById('timer-100'); t100.innerText = '🔴 እየተጫወቱ ነው'; t100.classList.add('live'); }
+    if (rooms['50']) {
+      document.getElementById('players-50').innerText = rooms['50'].playersCount;
+      document.getElementById('pot-50').innerText = Math.floor(rooms['50'].pot * 0.8);
+      if (rooms['50'].active) { const t50 = document.getElementById('timer-50'); t50.innerText = '🔴 እየተጫወቱ ነው'; t50.classList.add('live'); }
     }
   });
 

@@ -1,89 +1,3 @@
-require('dotenv').config();
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const TelegramBot = require('node-telegram-bot-api');
-const path = require('path');
-
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
-
-const BOT_TOKEN = process.env.BOT_TOKEN;
-const ADMIN_ID = process.env.ADMIN_ID;
-const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
-const bot = new TelegramBot(BOT_TOKEN, { polling: true });
-
-app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.json());
-
-const users = {};
-let adminPendingDepositUserId = null;
-
-function getUser(id, name, username) {
-  const key = String(id);
-  if (!users[key]) {
-    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0 };
-  } else {
-    if (name && name !== 'ተጫዋች') users[key].name = name;
-    if (username) users[key].username = username;
-  }
-  return users[key];
-}
-
-function generateCartela(cardId) {
-  let seed = Number(cardId) * 9301 + 49297;
-  function rand() {
-    seed = (seed * 1664525 + 1013904223) % 4294967296;
-    return seed / 4294967296;
-  }
-  const ranges = [{ min: 1, max: 15 }, { min: 16, max: 30 }, { min: 31, max: 45 }, { min: 46, max: 60 }, { min: 61, max: 75 }];
-  const cols = [];
-  for (let c = 0; c < 5; c++) {
-    const pool = [];
-    for (let n = ranges[c].min; n <= ranges[c].max; n++) pool.push(n);
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
-    }
-    cols.push(pool.slice(0, 5));
-  }
-  const board = [];
-  for (let r = 0; r < 5; r++) {
-    const row = [];
-    for (let c = 0; c < 5; c++) row.push((r === 2 && c === 2) ? 'FREE' : cols[c][r]);
-    board.push(row);
-  }
-  return board;
-}
-
-function checkWin(cardId, calledList) {
-  const board = generateCartela(cardId);
-  function has(val) { return val === 'FREE' || calledList.includes(val); }
-  for (let i = 0; i < 5; i++) {
-    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
-    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
-  }
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  return false;
-}
-
-const mainMenu = {
-  reply_markup: {
-    keyboard: [
-      [{ text: '🎮 Start (ጨዋታ ጀምር)' }],
-      [{ text: '💰 ገቢ ለማድረግ (Deposit)' }, { text: '💸 ብር ለማውጣት (Withdraw)' }]
-    ],
-    resize_keyboard: true,
-    is_persistent: true
-  }
-};
-
-bot.onText(/\/start/, (msg) => {
-  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
-  bot.sendMessage(msg.chat.id, 'እንኳን ወደ አሀዱ ቢንጎ (Ahadu Bingo) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
-});
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
   if (!text || text.startsWith('/')) return;
@@ -126,7 +40,7 @@ bot.on('message', (msg) => {
     bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
       reply_markup: {
         inline_keyboard: [
-          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }, { text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }],
+          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }],
           [{ text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
         ]
       }
@@ -172,12 +86,12 @@ bot.on('callback_query', (query) => {
 
 const rooms = {
   '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '50': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '100': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
+  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
+  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
 };
 
 setInterval(() => {
-  ['10', '50'].forEach((r) => {
+  ['10', '20'].forEach((r) => {
     const room = rooms[r];
     if (!room.active) {
       room.timer--;
@@ -189,8 +103,8 @@ setInterval(() => {
   });
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
-    '50': { timer: rooms['50'].timer, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called },
-    '100': { timer: 0, playersCount: Object.keys(rooms['100'].players).length, pot: rooms['100'].pot, active: rooms['100'].active, taken: rooms['100'].taken, called: rooms['100'].called }
+    '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
+    '50': { timer: 0, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
 
