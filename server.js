@@ -61,11 +61,11 @@ function checkWin(cardId, calledList) {
   const board = generateCartela(cardId);
   function has(val) { return val === 'FREE' || calledList.includes(val); }
   for (let i = 0; i < 5; i++) {
-    if (has(board[i][0]) && has(board[i][1]) && has(board[i][2]) && has(board[i][3]) && has(board[i][4])) return true;
-    if (has(board[0][i]) && has(board[1][i]) && has(board[2][i]) && has(board[3][i]) && has(board[4][i])) return true;
+    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
+    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
   }
-  if (has(board[0][0]) && has(board[1][1]) && has(board[2][2]) && has(board[3][3]) && has(board[4][4])) return true;
-  if (has(board[0][4]) && has(board[1][3]) && has(board[2][2]) && has(board[3][1]) && has(board[4][0])) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
   return false;
 }
 const mainMenu = {
@@ -149,7 +149,9 @@ bot.on('message', (msg) => {
 
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  const action = parts[0], targetUserId = parts[1], val = parts[2];
+  const action = parts.at(0);
+  const targetUserId = parts.at(1);
+  const val = parts.at(2);
 
   if (action === 'dep') {
     const target = getUser(targetUserId);
@@ -293,4 +295,3 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
-
