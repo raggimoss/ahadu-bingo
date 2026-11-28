@@ -118,6 +118,20 @@
   const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
   let currentRoom = null, myCartelas = [], bannedCartelas = [], state = {};
 
+  const playerAudio = new Audio();
+  document.addEventListener('click', function() {
+    if (playerAudio.paused && !playerAudio.src) { playerAudio.play().catch(function() {}); }
+  }, { once: true });
+
+  function playVoice(n) {
+    const pad = String(n).padStart(3, '0');
+    playerAudio.src = '/sounds/' + n + '.m4a';
+    playerAudio.play().catch(function() {
+      playerAudio.src = '/sounds/Voice%20' + pad + '.m4a';
+      playerAudio.play().catch(function() {});
+    });
+  }
+
   function formatCall(n) {
     if (!n) return '--';
     if (n <= 15) return 'B-' + n;
@@ -206,7 +220,17 @@
           const val = board[r][c];
           const cell = document.createElement('div');
           if (val === 'FREE') { cell.className = 'b-cell free marked'; cell.innerText = 'FREE'; }
-          else { cell.className = 'b-cell'; cell.innerText = val; cell.onclick = function() { cell.classList.toggle('marked'); }; }
+          else {
+            cell.className = 'b-cell';
+            cell.setAttribute('data-num', val);
+            cell.innerText = val;
+            cell.onclick = function() {
+              const isMarked = !cell.classList.contains('marked');
+              document.querySelectorAll('.b-cell[data-num="' + val + '"]').forEach(function(el) {
+                el.classList.toggle('marked', isMarked);
+              });
+            };
+          }
           grid.appendChild(cell);
         }
       }
@@ -342,7 +366,7 @@
     if (currentRoom === String(d.room)) {
       document.getElementById('curr-num').innerText = formatCall(d.current);
       document.getElementById('last-5-nums').innerHTML = d.last5.map(function(n) { return '<span>' + formatCall(n) + '</span>'; }).join('');
-      try { new Audio('/sounds/' + d.current + '.m4a').play(); } catch (e) {}
+      playVoice(d.current);
     }
   });
   socket.on('cartela_banned', function(d) {

@@ -71,12 +71,12 @@ function checkWin(cardId, calledList, roomKey) {
   }
 
   for (let i = 0; i < 5; i++) {
-    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
-    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
+    if (has(board[i][0]) && has(board[i][1]) && has(board[i][2]) && has(board[i][3]) && has(board[i][4])) return true;
+    if (has(board[0][i]) && has(board[1][i]) && has(board[2][i]) && has(board[3][i]) && has(board[4][i])) return true;
   }
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  if (has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board[0][0]) && has(board[1][1]) && has(board[2][2]) && has(board[3][3]) && has(board[4][4])) return true;
+  if (has(board[0][4]) && has(board[1][3]) && has(board[2][2]) && has(board[3][1]) && has(board[4][0])) return true;
+  if (has(board[0][0]) && has(board[0][4]) && has(board[4][0]) && has(board[4][4])) return true;
 
   return false;
 }
@@ -158,12 +158,9 @@ bot.on('message', (msg) => {
     });
   }
 });
-
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  const action = parts.at(0);
-  const targetUserId = parts.at(1);
-  const val = parts.at(2);
+  const action = parts[0], targetUserId = parts[1], val = parts[2];
 
   if (action === 'dep') {
     const target = getUser(targetUserId);
@@ -183,6 +180,7 @@ bot.on('callback_query', (query) => {
     bot.editMessageText('✅ ' + val + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
   }
 });
+
 const rooms = {
   '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
   '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
@@ -193,8 +191,7 @@ let lastSundayStartedDate = '';
 
 function getSundayStatus() {
   const now = new Date();
-  const ethStr = now.toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
-  const ethNow = new Date(ethStr);
+  const ethNow = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' }));
   const dateKey = ethNow.toDateString();
   const isSunday = ethNow.getDay() === 0;
   const hour = ethNow.getHours();
@@ -242,7 +239,6 @@ setInterval(() => {
     '50': { timerText: sunInfo.text, isOpen: sunInfo.isOpen, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
-
 function startBingoGame(r) {
   const room = rooms[r];
   room.active = true;
