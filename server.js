@@ -57,15 +57,27 @@ function generateCartela(cardId) {
   return board;
 }
 
-function checkWin(cardId, calledList) {
+function checkWin(cardId, calledList, roomKey) {
   const board = generateCartela(cardId);
   function has(val) { return val === 'FREE' || calledList.includes(val); }
+
+  if (String(roomKey) === '50') {
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        if (!has(board[r][c])) return false;
+      }
+    }
+    return true;
+  }
+
   for (let i = 0; i < 5; i++) {
     if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
     if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
   }
   if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
   if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board) && has(board) && has(board) && has(board)) return true;
+
   return false;
 }
 const mainMenu = {
@@ -184,28 +196,30 @@ function getSundayStatus() {
   const ethStr = now.toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
   const ethNow = new Date(ethStr);
   const dateKey = ethNow.toDateString();
+  const isSunday = ethNow.getDay() === 0;
+  const hour = ethNow.getHours();
 
-  if (ethNow.getDay() === 0 && ethNow.getHours() === 16 && ethNow.getMinutes() === 0 && lastSundayStartedDate !== dateKey) {
+  if (isSunday && hour === 16 && ethNow.getMinutes() === 0 && lastSundayStartedDate !== dateKey) {
     lastSundayStartedDate = dateKey;
     if (!rooms['50'].active && Object.keys(rooms['50'].players).length > 0) {
       startBingoGame('50');
     }
   }
 
+  const isOpen = isSunday && hour >= 6 && hour < 16;
   const target = new Date(ethNow);
   const daysUntilSunday = (7 - ethNow.getDay()) % 7;
   target.setDate(ethNow.getDate() + daysUntilSunday);
   target.setHours(16, 0, 0, 0);
-  if (ethNow >= target) {
-    target.setDate(target.getDate() + 7);
-  }
+  if (ethNow >= target) target.setDate(target.getDate() + 7);
 
   const diff = target - ethNow;
   const d = Math.floor(diff / 86400000);
   const h = Math.floor((diff / 3600000) % 24);
   const m = Math.floor((diff / 60000) % 60);
   const s = Math.floor((diff / 1000) % 60);
-  return d + 'ቀ : ' + h + 'ሰ : ' + m + 'ደ : ' + s + 'ሴ';
+  const txt = d + 'ቀ : ' + h + 'ሰ : ' + m + 'ደ : ' + s + 'ሴ';
+  return { isOpen: isOpen, text: isOpen ? '🟢 ' + txt : '🔒 ' + txt };
 }
 
 setInterval(() => {
@@ -254,7 +268,8 @@ io.on('connection', (socket) => {
   });
   socket.on('pick_cartela', (d) => {
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
-    if (!r || r.active || r.taken.includes(d.cartela)) return; if (String(d.room) === '50' && !getSundayStatus().isOpen) return;
+    if (!r || r.active || r.taken.includes(d.cartela)) return;
+    if (String(d.room) === '50' && !getSundayStatus().isOpen) return;
     if (u.balance < cost) return socket.emit('insufficient_balance', { required: cost });
     u.balance -= cost; r.taken.push(d.cartela); r.pot += cost;
     if (!r.players[d.userId]) r.players[d.userId] = [];
@@ -279,7 +294,7 @@ io.on('connection', (socket) => {
     const roomKey = String(d.room), r = rooms[roomKey], cardId = Number(d.cartela);
     if (!r || !r.active || !r.players[d.userId] || !r.players[d.userId].includes(cardId)) return;
 
-    if (!checkWin(cardId, r.called)) {
+    if (!checkWin(cardId, r.called, roomKey)) {
       r.players[d.userId] = r.players[d.userId].filter((c) => c !== cardId);
       if (r.players[d.userId].length === 0) delete r.players[d.userId];
       return socket.emit('cartela_banned', { cartela: cardId });
@@ -295,4 +310,3 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
-
