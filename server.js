@@ -104,8 +104,9 @@ bot.on('message', (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
 
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
+    const personalUrl = WEBAPP_URL + '?uid=' + user.id;
     bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
-      reply_markup: { inline_keyboard: [[{ text: '🎱 አሀዱ ቢንጎን ክፈት', web_app: { url: WEBAPP_URL + '?uid=' + user.id } }]] }
+      reply_markup: { inline_keyboard: [[{ text: '🎱 አሀዱ ቢንጎን ክፈት', web_app: { url: personalUrl } }]] }
     });
   } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
     user.step = 'WAIT_DEPOSIT';
@@ -148,9 +149,7 @@ bot.on('message', (msg) => {
 
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  const action = parts.at(0);
-  const targetUserId = parts.at(1);
-  const val = parts.at(2);
+  const action = parts.at(0), targetUserId = parts.at(1), val = parts.at(2);
 
   if (action === 'dep') {
     const target = getUser(targetUserId);
@@ -229,22 +228,35 @@ io.on('connection', (socket) => {
     socket.emit('cartela_picked', { cartela: d.cartela, mine: true });
     io.emit('cartela_taken_global', { room: String(d.room), cartela: d.cartela });
   });
+  socket.on('unpick_cartela', (d) => {
+    const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
+    if (!r || r.active || !r.players[d.userId] || !r.players[d.userId].includes(d.cartela)) return;
+    r.players[d.userId] = r.players[d.userId].filter((c) => c !== d.cartela);
+    if (r.players[d.userId].length === 0) delete r.players[d.userId];
+    r.taken = r.taken.filter((c) => c !== d.cartela);
+    r.pot -= cost;
+    u.balance += cost;
+    socket.emit('balance_update', u.balance);
+    socket.emit('cartela_unpicked', { cartela: d.cartela });
+    io.emit('cartela_freed_global', { room: String(d.room), cartela: d.cartela });
+  });
   socket.on('claim_bingo', (d) => {
-    const roomKey = String(d.room), r = rooms[roomKey];
-    if (!r || !r.active || !r.players[d.userId]) return;
-    let wonCard = null;
-    for (let i = 0; i < r.players[d.userId].length; i++) {
-      if (checkWin(r.players[d.userId][i], r.called)) { wonCard = r.players[d.userId][i]; break; }
+    const roomKey = String(d.room), r = rooms[roomKey], cardId = Number(d.cartela);
+    if (!r || !r.active || !r.players[d.userId] || !r.players[d.userId].includes(cardId)) return;
+
+    if (!checkWin(cardId, r.called)) {
+      r.players[d.userId] = r.players[d.userId].filter((c) => c !== cardId);
+      if (r.players[d.userId].length === 0) delete r.players[d.userId];
+      return socket.emit('cartela_banned', { cartela: cardId });
     }
-    if (!wonCard) { delete r.players[d.userId]; return socket.emit('cartela_banned'); }
+
     const u = getUser(d.userId), prize = Math.floor(r.pot * 0.8);
     u.balance += prize;
     r.active = false; r.timer = 20; r.taken = []; r.players = {}; r.pot = 0; r.called = [];
     socket.emit('balance_update', u.balance);
-    io.emit('game_over', { room: roomKey, winnerName: u.name, winnerUsername: u.username ? '@' + u.username : 'የለም', winningCartela: wonCard, prize: prize });
+    io.emit('game_over', { room: roomKey, winnerName: u.name, winnerUsername: u.username ? '@' + u.username : 'የለም', winningCartela: cardId, prize: prize });
   });
 });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
-
