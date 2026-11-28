@@ -220,12 +220,12 @@ setInterval(() => {
     }
   });
 
-  const sundayCountdownText = getSundayStatus();
+  const sunInfo = getSundayStatus();
 
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
     '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
-    '50': { timerText: sundayCountdownText, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+    '50': { timerText: sunInfo.text, isOpen: sunInfo.isOpen, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
 
@@ -254,7 +254,7 @@ io.on('connection', (socket) => {
   });
   socket.on('pick_cartela', (d) => {
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
-    if (!r || r.active || r.taken.includes(d.cartela)) return;
+    if (!r || r.active || r.taken.includes(d.cartela)) return; if (String(d.room) === '50' && !getSundayStatus().isOpen) return;
     if (u.balance < cost) return socket.emit('insufficient_balance', { required: cost });
     u.balance -= cost; r.taken.push(d.cartela); r.pot += cost;
     if (!r.players[d.userId]) r.players[d.userId] = [];
@@ -295,3 +295,4 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
+
