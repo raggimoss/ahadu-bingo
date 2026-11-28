@@ -61,14 +61,13 @@ function checkWin(cardId, calledList) {
   const board = generateCartela(cardId);
   function has(val) { return val === 'FREE' || calledList.includes(val); }
   for (let i = 0; i < 5; i++) {
-    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
-    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
+    if (has(board[i][0]) && has(board[i][1]) && has(board[i][2]) && has(board[i][3]) && has(board[i][4])) return true;
+    if (has(board[0][i]) && has(board[1][i]) && has(board[2][i]) && has(board[3][i]) && has(board[4][i])) return true;
   }
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board[0][0]) && has(board[1][1]) && has(board[2][2]) && has(board[3][3]) && has(board[4][4])) return true;
+  if (has(board[0][4]) && has(board[1][3]) && has(board[2][2]) && has(board[3][1]) && has(board[4][0])) return true;
   return false;
 }
-
 const mainMenu = {
   reply_markup: {
     keyboard: [
@@ -84,6 +83,7 @@ bot.onText(/\/start/, (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
   bot.sendMessage(msg.chat.id, 'እንኳን ወደ አሀዱ ቢንጎ (Ahadu Bingo) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
 });
+
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
   if (!text || text.startsWith('/')) return;
@@ -149,7 +149,7 @@ bot.on('message', (msg) => {
 
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  const action = parts.at(0), targetUserId = parts.at(1), val = parts.at(2);
+  const action = parts[0], targetUserId = parts[1], val = parts[2];
 
   if (action === 'dep') {
     const target = getUser(targetUserId);
@@ -169,12 +169,42 @@ bot.on('callback_query', (query) => {
     bot.editMessageText('✅ ' + val + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
   }
 });
-
 const rooms = {
   '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
   '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
   '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
 };
+
+let lastSundayStartedDate = '';
+
+function getSundayStatus() {
+  const now = new Date();
+  const ethStr = now.toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
+  const ethNow = new Date(ethStr);
+  const dateKey = ethNow.toDateString();
+
+  if (ethNow.getDay() === 0 && ethNow.getHours() === 16 && ethNow.getMinutes() === 0 && lastSundayStartedDate !== dateKey) {
+    lastSundayStartedDate = dateKey;
+    if (!rooms['50'].active && Object.keys(rooms['50'].players).length > 0) {
+      startBingoGame('50');
+    }
+  }
+
+  const target = new Date(ethNow);
+  const daysUntilSunday = (7 - ethNow.getDay()) % 7;
+  target.setDate(ethNow.getDate() + daysUntilSunday);
+  target.setHours(16, 0, 0, 0);
+  if (ethNow >= target) {
+    target.setDate(target.getDate() + 7);
+  }
+
+  const diff = target - ethNow;
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff / 3600000) % 24);
+  const m = Math.floor((diff / 60000) % 60);
+  const s = Math.floor((diff / 1000) % 60);
+  return d + 'ቀ : ' + h + 'ሰ : ' + m + 'ደ : ' + s + 'ሴ';
+}
 
 setInterval(() => {
   ['10', '20'].forEach((r) => {
@@ -187,10 +217,13 @@ setInterval(() => {
       }
     }
   });
+
+  const sundayCountdownText = getSundayStatus();
+
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
     '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
-    '50': { timer: 0, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+    '50': { timerText: sundayCountdownText, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
 
