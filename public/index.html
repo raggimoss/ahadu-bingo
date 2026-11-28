@@ -73,9 +73,9 @@
       <div class="room-top"><span class="room-title">20 ብር ጨዋታ</span><span class="room-timer" id="timer-20">20 ሰከንድ</span></div>
       <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ (80%): <b id="pot-20">0</b> ብር</span></div>
     </div>
-    <div class="room-card" onclick="openRoom('20')">
-      <div class="room-top"><span class="room-title">50 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-20">እሁድ 10:00</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ (80%): <b id="pot-20">0</b> ብር</span></div>
+    <div class="room-card" onclick="openRoom('50')">
+      <div class="room-top"><span class="room-title">50 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-50">🔒 እሁድ 10:00</span></div>
+      <div class="room-info"><span>ተጫዋቾች: <b id="players-50">0</b></span><span>ደራሽ (80%): <b id="pot-50">0</b> ብር</span></div>
     </div>
   </div>
   <div id="select-view" class="hidden">
@@ -228,17 +228,6 @@
   socket.on('balance_update', function(b) { document.getElementById('bal').innerText = b; });
   socket.on('balance_update_user', function(d) { if (String(d.userId) === userId) document.getElementById('bal').innerText = d.balance; });
 
-  setInterval(function() {
-    if (state['50'] && state['50'].active) return;
-    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' }));
-    const t = new Date(now);
-    t.setDate(now.getDate() + ((7 - now.getDay()) % 7));
-    t.setHours(16, 0, 0, 0);
-    if (now >= t) t.setDate(t.getDate() + 7);
-    const diff = t - now;
-    document.getElementById('timer-50').innerText = Math.floor(diff/86400000) + 'ቀ : ' + Math.floor((diff/3600000)%24) + 'ሰ : ' + Math.floor((diff/60000)%60) + 'ደ : ' + Math.floor((diff/1000)%60) + 'ሴ';
-  }, 1000);
-
   socket.on('lobby_state', function(rooms) {
     state = rooms;
     ['10', '20'].forEach(function(r) {
@@ -250,15 +239,24 @@
       document.getElementById('pot-' + r).innerText = Math.floor(rooms[r].pot * 0.8);
       if (currentRoom === r && !rooms[r].active) document.getElementById('room-countdown').innerText = rooms[r].timer + ' ሰከንድ';
     });
-    if (rooms['20']) {
-      document.getElementById('players-20').innerText = rooms['20'].playersCount;
-      document.getElementById('pot-20').innerText = Math.floor(rooms['20'].pot * 0.8);
-      if (rooms['20'].active) { const t50 = document.getElementById('timer-20'); t50.innerText = '🔴 እየተጫወቱ ነው'; t50.classList.add('live'); }
+    if (rooms['50']) {
+      document.getElementById('players-50').innerText = rooms['50'].playersCount;
+      document.getElementById('pot-50').innerText = Math.floor(rooms['50'].pot * 0.8);
+      const t50 = document.getElementById('timer-50');
+      if (rooms['50'].active) { t50.innerText = '🔴 እየተጫወቱ ነው'; t50.classList.add('live'); }
+      else if (rooms['50'].timerText) {
+        t50.innerText = rooms['50'].timerText; t50.classList.remove('live');
+        if (currentRoom === '50') document.getElementById('room-countdown').innerText = rooms['50'].timerText;
+      }
     }
   });
 
-  function openRoom(amt) { if (String(amt) === '50' && state['50'] && !state['50'].active && !state['50'].isOpen) { return alert('?? ?50 ?? ?? ??? ?????!\n???? ???? ????? ??? ???? 12:00 ??? ??? ?? 10:00 ??? ?? ???'); }
-    currentRoom = String(amt);
+  function openRoom(amt) {
+    const rKey = String(amt);
+    if (rKey === '50' && state['50'] && !state['50'].active && !state['50'].isOpen) {
+      return alert('🔒 የ50 ብር ልዩ ጨዋታ ተቆልፏል!\nካርቴላ መቁረጥ የሚቻለው እሁድ ከጠዋቱ 12:00 ሰዓት እስከ ቀኑ 10:00 ሰዓት ብቻ ነው።');
+    }
+    currentRoom = rKey;
     const info = state[currentRoom];
     document.getElementById('home-view').classList.add('hidden');
     if (info && info.active) { showPlay(info.called || []); return; }
@@ -342,8 +340,9 @@
   socket.on('game_started', function(d) { if (currentRoom === String(d.room)) showPlay([]); });
   socket.on('number_called', function(d) {
     if (currentRoom === String(d.room)) {
-      document.getElementById('curr-num').innerText = formatCall(d.current); try { new Audio('/sounds/' + d.current + '.m4a').play(); } catch(e) {}
+      document.getElementById('curr-num').innerText = formatCall(d.current);
       document.getElementById('last-5-nums').innerHTML = d.last5.map(function(n) { return '<span>' + formatCall(n) + '</span>'; }).join('');
+      try { new Audio('/sounds/' + d.current + '.m4a').play(); } catch (e) {}
     }
   });
   socket.on('cartela_banned', function(d) {
@@ -366,10 +365,3 @@
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
