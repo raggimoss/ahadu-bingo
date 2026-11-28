@@ -229,14 +229,14 @@
   socket.on('balance_update_user', function(d) { if (String(d.userId) === userId) document.getElementById('bal').innerText = d.balance; });
 
   setInterval(function() {
-    if (state['20'] && state['20'].active) return;
+    if (state['50'] && state['50'].active) return;
     const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' }));
     const t = new Date(now);
     t.setDate(now.getDate() + ((7 - now.getDay()) % 7));
     t.setHours(16, 0, 0, 0);
     if (now >= t) t.setDate(t.getDate() + 7);
     const diff = t - now;
-    document.getElementById('timer-20').innerText = Math.floor(diff/86400000) + 'ቀ : ' + Math.floor((diff/3600000)%24) + 'ሰ : ' + Math.floor((diff/60000)%60) + 'ደ : ' + Math.floor((diff/1000)%60) + 'ሴ';
+    document.getElementById('timer-50').innerText = Math.floor(diff/86400000) + 'ቀ : ' + Math.floor((diff/3600000)%24) + 'ሰ : ' + Math.floor((diff/60000)%60) + 'ደ : ' + Math.floor((diff/1000)%60) + 'ሴ';
   }, 1000);
 
   socket.on('lobby_state', function(rooms) {
@@ -366,6 +366,7 @@
 </script>
 </body>
 </html>
+
 
 
 
