@@ -106,7 +106,7 @@
   if (tg) tg.expand();
   const socket = io();
   const uObj = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
-  const userId = String(uObj.id || 'test_user_1');
+  const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
   let currentRoom = null, myCartelas = [], state = {};
 
   function formatCall(n) {
@@ -293,3 +293,4 @@
 </script>
 </body>
 </html>
+

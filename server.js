@@ -105,7 +105,7 @@ bot.on('message', (msg) => {
 
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
     bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
-      reply_markup: { inline_keyboard: [[{ text: '🎱 አሀዱ ቢንጎን ክፈት', web_app: { url: WEBAPP_URL } }]] }
+      reply_markup: { inline_keyboard: [[{ text: '🎱 አሀዱ ቢንጎን ክፈት', web_app: { url: WEBAPP_URL + '?uid=' + user.id } }]] }
     });
   } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
     user.step = 'WAIT_DEPOSIT';
@@ -247,3 +247,4 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
+
