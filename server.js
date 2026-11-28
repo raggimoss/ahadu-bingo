@@ -18,6 +18,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
 const users = {};
+let adminPendingDepositUserId = null;
 
 function getUser(id, name, username) {
   const key = String(id);
@@ -60,11 +61,11 @@ function checkWin(cardId, calledList) {
   const board = generateCartela(cardId);
   function has(val) { return val === 'FREE' || calledList.includes(val); }
   for (let i = 0; i < 5; i++) {
-    if (has(board[i][0]) && has(board[i][1]) && has(board[i][2]) && has(board[i][3]) && has(board[i][4])) return true;
-    if (has(board[0][i]) && has(board[1][i]) && has(board[2][i]) && has(board[3][i]) && has(board[4][i])) return true;
+    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
+    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
   }
-  if (has(board[0][0]) && has(board[1][1]) && has(board[2][2]) && has(board[3][3]) && has(board[4][4])) return true;
-  if (has(board[0][4]) && has(board[1][3]) && has(board[2][2]) && has(board[3][1]) && has(board[4][0])) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
   return false;
 }
 
@@ -86,6 +87,20 @@ bot.onText(/\/start/, (msg) => {
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
   if (!text || text.startsWith('/')) return;
+
+  if (String(chatId) === String(ADMIN_ID) && adminPendingDepositUserId) {
+    const customAmt = parseFloat(text);
+    if (!isNaN(customAmt) && customAmt > 0) {
+      const target = getUser(adminPendingDepositUserId);
+      target.balance += customAmt;
+      io.emit('balance_update_user', { userId: String(adminPendingDepositUserId), balance: target.balance });
+      bot.sendMessage(adminPendingDepositUserId, '🎉 እንኳን ደስ አለዎት! ' + customAmt + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
+      bot.sendMessage(ADMIN_ID, '✅ ለ ' + target.name + ' ' + customAmt + ' ብር በተሳካ ሁኔታ ተሞልቷል።');
+      adminPendingDepositUserId = null;
+      return;
+    }
+  }
+
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
 
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
@@ -110,8 +125,8 @@ bot.on('message', (msg) => {
     bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
       reply_markup: {
         inline_keyboard: [
-          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }],
-          [{ text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
+          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }, { text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }],
+          [{ text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
         ]
       }
     });
@@ -133,29 +148,37 @@ bot.on('message', (msg) => {
 
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  if (parts[0] === 'dep') {
-    const target = getUser(parts[1]);
-    target.balance += parseInt(parts[2]);
-    io.emit('balance_update_user', { userId: parts[1], balance: target.balance });
-    bot.sendMessage(parts[1], '🎉 እንኳን ደስ አለዎት! ' + parts[2] + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
-    bot.editMessageText('✅ ለ ' + target.name + ' ' + parts[2] + ' ብር ተሞልቷል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
-  } else if (parts[0] === 'rej') {
-    bot.sendMessage(parts[1], '❌ የላኩት ደረሰኝ ውድቅ ተደርጓል።');
+  const action = parts.at(0);
+  const targetUserId = parts.at(1);
+  const val = parts.at(2);
+
+  if (action === 'dep') {
+    const target = getUser(targetUserId);
+    target.balance += parseInt(val);
+    io.emit('balance_update_user', { userId: String(targetUserId), balance: target.balance });
+    bot.sendMessage(targetUserId, '🎉 እንኳን ደስ አለዎት! ' + val + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
+    bot.editMessageText('✅ ለ ' + target.name + ' ' + val + ' ብር ተሞልቷል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  } else if (action === 'custom') {
+    adminPendingDepositUserId = targetUserId;
+    const target = getUser(targetUserId);
+    bot.sendMessage(ADMIN_ID, '✍️ ለ ' + target.name + ' የሚሞላውን ትክክለኛ የብር መጠን በቁጥር ይጻፉ (ለምሳሌ 70)፦');
+  } else if (action === 'rej') {
+    bot.sendMessage(targetUserId, '❌ የላኩት ደረሰኝ ውድቅ ተደርጓል።');
     bot.editMessageText('❌ ውድቅ ተደርጓል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
-  } else if (parts[0] === 'paid') {
-    bot.sendMessage(parts[1], '💸 የጠየቁት ' + parts[2] + ' ብር ተልኳል!');
-    bot.editMessageText('✅ ' + parts[2] + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  } else if (action === 'paid') {
+    bot.sendMessage(targetUserId, '💸 የጠየቁት ' + val + ' ብር ተልኳል!');
+    bot.editMessageText('✅ ' + val + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
   }
 });
 
 const rooms = {
   '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
+  '50': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
+  '100': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
 };
 
 setInterval(() => {
-  ['10', '20'].forEach((r) => {
+  ['10', '50'].forEach((r) => {
     const room = rooms[r];
     if (!room.active) {
       room.timer--;
@@ -167,8 +190,8 @@ setInterval(() => {
   });
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
-    '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
-    '50': { timer: 0, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+    '50': { timer: rooms['50'].timer, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called },
+    '100': { timer: 0, playersCount: Object.keys(rooms['100'].players).length, pot: rooms['100'].pot, active: rooms['100'].active, taken: rooms['100'].taken, called: rooms['100'].called }
   });
 }, 1000);
 
@@ -191,7 +214,10 @@ function startBingoGame(r) {
 }
 
 io.on('connection', (socket) => {
-  socket.on('register_user', (d) => { socket.emit('balance_update', getUser(d.userId, d.firstName, d.username).balance); });
+  socket.on('register_user', (d) => {
+    const u = getUser(d.userId, d.firstName, d.username);
+    socket.emit('balance_update', u.balance);
+  });
   socket.on('pick_cartela', (d) => {
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
     if (!r || r.active || r.taken.includes(d.cartela)) return;
