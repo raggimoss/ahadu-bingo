@@ -40,7 +40,7 @@ bot.on('message', (msg) => {
     bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
       reply_markup: {
         inline_keyboard: [
-          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }],
+          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_20' }],
           [{ text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
         ]
       }
@@ -87,7 +87,7 @@ bot.on('callback_query', (query) => {
 const rooms = {
   '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
   '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
+  '20': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
 };
 
 setInterval(() => {
@@ -104,7 +104,7 @@ setInterval(() => {
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
     '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
-    '50': { timer: 0, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+    '20': { timer: 0, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called }
   });
 }, 1000);
 
@@ -174,3 +174,4 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
+
