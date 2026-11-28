@@ -1,0 +1,223 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const TelegramBot = require('node-telegram-bot-api');
+const path = require('path');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const ADMIN_ID = process.env.ADMIN_ID;
+const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
+const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
+
+const users = {};
+
+function getUser(id, name, username) {
+  const key = String(id);
+  if (!users[key]) {
+    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0 };
+  } else {
+    if (name && name !== 'ተጫዋች') users[key].name = name;
+    if (username) users[key].username = username;
+  }
+  return users[key];
+}
+
+function generateCartela(cardId) {
+  let seed = Number(cardId) * 9301 + 49297;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  }
+  const ranges = [{ min: 1, max: 15 }, { min: 16, max: 30 }, { min: 31, max: 45 }, { min: 46, max: 60 }, { min: 61, max: 75 }];
+  const cols = [];
+  for (let c = 0; c < 5; c++) {
+    const pool = [];
+    for (let n = ranges[c].min; n <= ranges[c].max; n++) pool.push(n);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    cols.push(pool.slice(0, 5));
+  }
+  const board = [];
+  for (let r = 0; r < 5; r++) {
+    const row = [];
+    for (let c = 0; c < 5; c++) row.push((r === 2 && c === 2) ? 'FREE' : cols[c][r]);
+    board.push(row);
+  }
+  return board;
+}
+
+function checkWin(cardId, calledList) {
+  const board = generateCartela(cardId);
+  function has(val) { return val === 'FREE' || calledList.includes(val); }
+  for (let i = 0; i < 5; i++) {
+    if (has(board[i][0]) && has(board[i][1]) && has(board[i][2]) && has(board[i][3]) && has(board[i][4])) return true;
+    if (has(board[0][i]) && has(board[1][i]) && has(board[2][i]) && has(board[3][i]) && has(board[4][i])) return true;
+  }
+  if (has(board[0][0]) && has(board[1][1]) && has(board[2][2]) && has(board[3][3]) && has(board[4][4])) return true;
+  if (has(board[0][4]) && has(board[1][3]) && has(board[2][2]) && has(board[3][1]) && has(board[4][0])) return true;
+  return false;
+}
+
+const mainMenu = {
+  reply_markup: {
+    keyboard: [
+      [{ text: '🎮 Start (ጨዋታ ጀምር)' }],
+      [{ text: '💰 ገቢ ለማድረግ (Deposit)' }, { text: '💸 ብር ለማውጣት (Withdraw)' }]
+    ],
+    resize_keyboard: true,
+    is_persistent: true
+  }
+};
+
+bot.onText(/\/start/, (msg) => {
+  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
+  bot.sendMessage(msg.chat.id, 'እንኳን ወደ አሀዱ ቢንጎ (Ahadu Bingo) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
+});
+bot.on('message', (msg) => {
+  const chatId = msg.chat.id, text = msg.text;
+  if (!text || text.startsWith('/')) return;
+  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
+
+  if (text === '🎮 Start (ጨዋታ ጀምር)') {
+    bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
+      reply_markup: { inline_keyboard: [[{ text: '🎱 አሀዱ ቢንጎን ክፈት', web_app: { url: WEBAPP_URL } }]] }
+    });
+  } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
+    user.step = 'WAIT_DEPOSIT';
+    const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
+    const tbName = process.env.TELEBIRR_NAME || 'ሞገስ ግርማይ ረዳ';
+    const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
+    const cbeName = process.env.CBE_NAME || 'ሞገስ ግርማይ ረዳ';
+    bot.sendMessage(chatId, '💳 ገቢ ለማድረግ ከታች ባሉት አካውንቶች ብር ያስገቡ፦\n\n📱 በቴሌብር:\nቁጥር: ' + tbNum + '\nስም: ' + tbName + '\n\n🏦 በንግድ ባንክ (CBE):\nአካውንት: ' + cbeAcc + '\nስም: ' + cbeName + '\n\n✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ይላኩ፦');
+  } else if (text === '💸 ብር ለማውጣት (Withdraw)') {
+    if (user.balance < 10) return bot.sendMessage(chatId, 'ለማውጣት በቂ ሂሳብ የለዎትም። ቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
+    user.step = 'WAIT_WITHDRAW_AMOUNT';
+    bot.sendMessage(chatId, 'ማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ያለዎት ሂሳብ: ' + user.balance + ' ብር)፦');
+  } else if (user.step === 'WAIT_DEPOSIT') {
+    user.step = null;
+    const uname = user.username ? ' (@' + user.username + ')' : '';
+    bot.sendMessage(chatId, '✅ ደረሰኝዎ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
+    bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }],
+          [{ text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
+        ]
+      }
+    });
+  } else if (user.step === 'WAIT_WITHDRAW_AMOUNT') {
+    const amount = parseFloat(text);
+    if (isNaN(amount) || amount <= 0 || amount > user.balance) return bot.sendMessage(chatId, 'እባክዎ ትክክለኛ የብር መጠን ያስገቡ፦');
+    user.withdrawAmount = amount;
+    user.step = 'WAIT_WITHDRAW_PHONE';
+    bot.sendMessage(chatId, 'ብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦');
+  } else if (user.step === 'WAIT_WITHDRAW_PHONE') {
+    user.step = null;
+    user.balance -= user.withdrawAmount;
+    bot.sendMessage(chatId, '✅ የ' + user.withdrawAmount + ' ብር ወጪ ጥያቄዎ ተልኳል። ቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
+    bot.sendMessage(ADMIN_ID, '🚨 የወጪ ጥያቄ!\nተጫዋች: ' + user.name + '\nመጠን: ' + user.withdrawAmount + ' ብር\nስልክ: ' + text, {
+      reply_markup: { inline_keyboard: [[{ text: '✅ ተከፍሏል', callback_data: 'paid_' + user.id + '_' + user.withdrawAmount }]] }
+    });
+  }
+});
+
+bot.on('callback_query', (query) => {
+  const parts = query.data.split('_');
+  if (parts[0] === 'dep') {
+    const target = getUser(parts[1]);
+    target.balance += parseInt(parts[2]);
+    io.emit('balance_update_user', { userId: parts[1], balance: target.balance });
+    bot.sendMessage(parts[1], '🎉 እንኳን ደስ አለዎት! ' + parts[2] + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
+    bot.editMessageText('✅ ለ ' + target.name + ' ' + parts[2] + ' ብር ተሞልቷል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  } else if (parts[0] === 'rej') {
+    bot.sendMessage(parts[1], '❌ የላኩት ደረሰኝ ውድቅ ተደርጓል።');
+    bot.editMessageText('❌ ውድቅ ተደርጓል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  } else if (parts[0] === 'paid') {
+    bot.sendMessage(parts[1], '💸 የጠየቁት ' + parts[2] + ' ብር ተልኳል!');
+    bot.editMessageText('✅ ' + parts[2] + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  }
+});
+
+const rooms = {
+  '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
+  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
+  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
+};
+
+setInterval(() => {
+  ['10', '20'].forEach((r) => {
+    const room = rooms[r];
+    if (!room.active) {
+      room.timer--;
+      if (room.timer <= 0) {
+        if (Object.keys(room.players).length > 0) startBingoGame(r);
+        else room.timer = 20;
+      }
+    }
+  });
+  io.emit('lobby_state', {
+    '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
+    '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
+    '50': { timer: 0, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+  });
+}, 1000);
+
+function startBingoGame(r) {
+  const room = rooms[r];
+  room.active = true;
+  room.called = [];
+  io.emit('game_started', { room: r });
+  const interval = setInterval(() => {
+    if (!room.active) return clearInterval(interval);
+    let num;
+    do { num = Math.floor(Math.random() * 75) + 1; } while (room.called.includes(num));
+    room.called.push(num);
+    io.emit('number_called', { room: r, current: num, last5: room.called.slice(-6, -1).reverse() });
+    if (room.called.length >= 75) {
+      room.active = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
+      clearInterval(interval);
+    }
+  }, 4000);
+}
+
+io.on('connection', (socket) => {
+  socket.on('register_user', (d) => { socket.emit('balance_update', getUser(d.userId, d.firstName, d.username).balance); });
+  socket.on('pick_cartela', (d) => {
+    const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
+    if (!r || r.active || r.taken.includes(d.cartela)) return;
+    if (u.balance < cost) return socket.emit('insufficient_balance', { required: cost });
+    u.balance -= cost; r.taken.push(d.cartela); r.pot += cost;
+    if (!r.players[d.userId]) r.players[d.userId] = [];
+    r.players[d.userId].push(d.cartela);
+    socket.emit('balance_update', u.balance);
+    socket.emit('cartela_picked', { cartela: d.cartela, mine: true });
+    io.emit('cartela_taken_global', { room: String(d.room), cartela: d.cartela });
+  });
+  socket.on('claim_bingo', (d) => {
+    const roomKey = String(d.room), r = rooms[roomKey];
+    if (!r || !r.active || !r.players[d.userId]) return;
+    let wonCard = null;
+    for (let i = 0; i < r.players[d.userId].length; i++) {
+      if (checkWin(r.players[d.userId][i], r.called)) { wonCard = r.players[d.userId][i]; break; }
+    }
+    if (!wonCard) { delete r.players[d.userId]; return socket.emit('cartela_banned'); }
+    const u = getUser(d.userId), prize = Math.floor(r.pot * 0.8);
+    u.balance += prize;
+    r.active = false; r.timer = 20; r.taken = []; r.players = {}; r.pot = 0; r.called = [];
+    socket.emit('balance_update', u.balance);
+    io.emit('game_over', { room: roomKey, winnerName: u.name, winnerUsername: u.username ? '@' + u.username : 'የለም', winningCartela: wonCard, prize: prize });
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
