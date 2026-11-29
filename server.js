@@ -57,29 +57,51 @@ function generateCartela(cardId) {
   return board;
 }
 function checkPattern(board, calledList, roomKey) {
-  function has(val) { return val === 'FREE' || calledList.includes(val); }
+  const flat = [];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      flat.push(board[r][c]);
+    }
+  }
+
+  function has(idx) {
+    const val = flat[idx];
+    return val === 'FREE' || calledList.includes(Number(val));
+  }
 
   if (String(roomKey) === '50') {
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        if (!has(board.at(r).at(c))) return false;
-      }
+    for (let i = 0; i < 25; i++) {
+      if (!has(i)) return false;
     }
     return true;
   }
 
-  for (let r = 0; r < 5; r++) {
-    const row = board.at(r);
-    if (has(row.at(0)) && has(row.at(1)) && has(row.at(2)) && has(row.at(3)) && has(row.at(4))) return true;
-  }
+  const lines = [,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+    [0, 4, 20, 24]
+  ];
 
-  for (let c = 0; c < 5; c++) {
-    if (has(board.at(0).at(c)) && has(board.at(1).at(c)) && has(board.at(2).at(c)) && has(board.at(3).at(c)) && has(board.at(4).at(c))) return true;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let ok = true;
+    for (let j = 0; j < line.length; j++) {
+      if (!has(line[j])) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
   }
-
-  if (has(board.at(0).at(0)) && has(board.at(1).at(1)) && has(board.at(2).at(2)) && has(board.at(3).at(3)) && has(board.at(4).at(4))) return true;
-  if (has(board.at(0).at(4)) && has(board.at(1).at(3)) && has(board.at(2).at(2)) && has(board.at(3).at(1)) && has(board.at(4).at(0))) return true;
-  if (has(board.at(0).at(0)) && has(board.at(0).at(4)) && has(board.at(4).at(0)) && has(board.at(4).at(4))) return true;
 
   return false;
 }
@@ -187,9 +209,9 @@ bot.on('message', (msg) => {
 bot.on('callback_query', (query) => {
   bot.answerCallbackQuery(query.id).catch(() => {});
   const parts = query.data.split('_');
-  const action = parts.at(0);
-  const targetUserId = parts.at(1);
-  const val = parts.at(2);
+  const action = parts[0];
+  const targetUserId = parts[1];
+  const val = parts[2];
 
   if (action === 'wmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
