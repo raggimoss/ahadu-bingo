@@ -100,11 +100,11 @@
       <p class="welcome-sub">መልካም ዕድል! የሚፈልጉትን ጨዋታ ይምረጡ</p>
     </div>
     <div class="room-card" onclick="openRoom('10')">
-      <div class="room-top"><span class="room-title">10 ብር ጨዋታ</span><span class="room-timer" id="timer-10">20 ሰከንድ</span></div>
+      <div class="room-top"><span class="room-title">10 ብር ጨዋታ</span><span class="room-timer" id="timer-10">30 ሰከንድ</span></div>
       <div class="room-info"><span>ተጫዋቾች: <b id="players-10">0</b></span><span>ደራሽ (80%): <b id="pot-10">0</b> ብር</span></div>
     </div>
     <div class="room-card" onclick="openRoom('20')">
-      <div class="room-top"><span class="room-title">20 ብር ጨዋታ</span><span class="room-timer" id="timer-20">20 ሰከንድ</span></div>
+      <div class="room-top"><span class="room-title">20 ብር ጨዋታ</span><span class="room-timer" id="timer-20">30 ሰከንድ</span></div>
       <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ (80%): <b id="pot-20">0</b> ብር</span></div>
     </div>
     <div class="room-card" onclick="openRoom('50')">
@@ -115,7 +115,7 @@
   <div id="select-view" class="hidden">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <h4 style="margin:0;" id="room-header">ካርቴላ ይምረጡ (ከፍተኛ 2)</h4>
-      <span class="room-timer" id="room-countdown">20s</span>
+      <span class="room-timer" id="room-countdown">30s</span>
     </div>
     <div class="select-live-bar">
       <span>👥 ተጫዋቾች: <b id="select-players" style="color:#38bdf8;">0</b></span>
@@ -174,19 +174,33 @@
   const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
   let currentRoom = null, myCartelas = [], state = {}, isMuted = false, winAutoTimer = null;
 
-  const playerAudio = new Audio();
+  const audioCache = {};
+  let audioPreloaded = false;
+
+  function preloadAllVoices() {
+    if (audioPreloaded) return;
+    audioPreloaded = true;
+    for (let i = 1; i <= 75; i++) {
+      const pad = String(i).padStart(3, '0');
+      const a = new Audio('/sounds/Voice%20' + pad + '.m4a?v=2');
+      a.preload = 'auto';
+      audioCache[i] = a;
+    }
+  }
+
   document.addEventListener('click', function() {
-    if (playerAudio.paused && !playerAudio.src && !isMuted) { playerAudio.play().catch(function() {}); }
+    preloadAllVoices();
   }, { once: true });
 
   function toggleSound() {
     isMuted = !isMuted;
     const btn = document.getElementById('sound-toggle-btn');
     if (isMuted) {
-      playerAudio.pause();
+      Object.values(audioCache).forEach(function(a) { a.pause(); a.currentTime = 0; });
       btn.innerText = '🔇 ዝም';
       btn.classList.add('muted');
     } else {
+      preloadAllVoices();
       btn.innerText = '🔊 ድምጽ';
       btn.classList.remove('muted');
     }
@@ -195,10 +209,11 @@
   function playVoice(n) {
     if (isMuted) return;
     const pad = String(n).padStart(3, '0');
-    playerAudio.src = '/sounds/' + n + '.m4a';
-    playerAudio.play().catch(function() {
-      playerAudio.src = '/sounds/Voice%20' + pad + '.m4a';
-      playerAudio.play().catch(function() {});
+    const a = audioCache[n] || new Audio('/sounds/Voice%20' + pad + '.m4a?v=2');
+    a.currentTime = 0;
+    a.play().catch(function() {
+      const fallback = new Audio('/sounds/' + n + '.m4a?v=2');
+      fallback.play().catch(function() {});
     });
   }
 
@@ -385,6 +400,7 @@
   });
 
   function openRoom(amt) {
+    preloadAllVoices();
     const rKey = String(amt);
     if (rKey === '50' && state['50'] && !state['50'].active && !state['50'].isOpen) {
       return alert('🔒 የ50 ብር ልዩ ጨዋታ ተቆልፏል!\nካርቴላ መቁረጥ የሚቻለው እሁድ ከጠዋቱ 12:00 ሰዓት እስከ ቀኑ 10:00 ሰዓት ብቻ ነው።');
@@ -440,6 +456,7 @@
       btn.className = 'c-btn' + (mine ? ' mine' : '') + (isT ? ' taken' : '');
       btn.innerText = i;
       btn.onclick = function() {
+        preloadAllVoices();
         if (isT) return alert('ይህ ካርቴላ ተይዟል!');
         if (mine) {
           socket.emit('unpick_cartela', { userId: userId, room: currentRoom, cartela: i });
@@ -487,13 +504,13 @@
   });
   socket.on('number_called', function(d) {
     if (currentRoom === String(d.room)) {
+      playVoice(d.current);
       const calledList = d.called || [];
       document.getElementById('curr-num').innerText = formatCall(d.current);
       if (d.pot !== undefined) document.getElementById('live-pot').innerText = Math.floor(d.pot * 0.8) + ' ብር';
       if (d.playersCount !== undefined) document.getElementById('live-players').innerText = d.playersCount;
       renderMasterBoard(calledList);
       autoMarkMyBoards(calledList);
-      playVoice(d.current);
     }
   });
   socket.on('bingo_not_yet', function(d) {
