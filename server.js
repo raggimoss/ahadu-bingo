@@ -56,55 +56,25 @@ function generateCartela(cardId) {
   }
   return board;
 }
-function getWinningPattern(board, calledList, roomKey) {
-  const flat = [];
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 5; c++) {
-      flat.push(board.at(r).at(c));
-    }
-  }
-
-  function has(idx) {
-    const val = flat.at(idx);
-    return val === 'FREE' || calledList.includes(Number(val));
-  }
-
-  if (String(roomKey) === '50') {
-    const allIdx = [];
-    for (let i = 0; i < 25; i++) {
-      if (!has(i)) return null;
-      allIdx.push(i);
-    }
-    return allIdx;
-  }
-
-  if (has(0) && has(1) && has(2) && has(3) && has(4)) return Array.of(0, 1, 2, 3, 4);
-  if (has(5) && has(6) && has(7) && has(8) && has(9)) return Array.of(5, 6, 7, 8, 9);
-  if (has(10) && has(11) && has(12) && has(13) && has(14)) return Array.of(10, 11, 12, 13, 14);
-  if (has(15) && has(16) && has(17) && has(18) && has(19)) return Array.of(15, 16, 17, 18, 19);
-  if (has(20) && has(21) && has(22) && has(23) && has(24)) return Array.of(20, 21, 22, 23, 24);
-
-  if (has(0) && has(5) && has(10) && has(15) && has(20)) return Array.of(0, 5, 10, 15, 20);
-  if (has(1) && has(6) && has(11) && has(16) && has(21)) return Array.of(1, 6, 11, 16, 21);
-  if (has(2) && has(7) && has(12) && has(17) && has(22)) return Array.of(2, 7, 12, 17, 22);
-  if (has(3) && has(8) && has(13) && has(18) && has(23)) return Array.of(3, 8, 13, 18, 23);
-  if (has(4) && has(9) && has(14) && has(19) && has(24)) return Array.of(4, 9, 14, 19, 24);
-
-  if (has(0) && has(6) && has(12) && has(18) && has(24)) return Array.of(0, 6, 12, 18, 24);
-  if (has(4) && has(8) && has(12) && has(16) && has(20)) return Array.of(4, 8, 12, 16, 20);
-
-  if (has(0) && has(4) && has(20) && has(24)) return Array.of(0, 4, 20, 24);
-
-  return null;
-}
+const ALL_WIN_LINES = [
+  Array.of(0, 1, 2, 3, 4),
+  Array.of(5, 6, 7, 8, 9),
+  Array.of(10, 11, 12, 13, 14),
+  Array.of(15, 16, 17, 18, 19),
+  Array.of(20, 21, 22, 23, 24),
+  Array.of(0, 5, 10, 15, 20),
+  Array.of(1, 6, 11, 16, 21),
+  Array.of(2, 7, 12, 17, 22),
+  Array.of(3, 8, 13, 18, 23),
+  Array.of(4, 9, 14, 19, 24),
+  Array.of(0, 6, 12, 18, 24),
+  Array.of(4, 8, 12, 16, 20),
+  Array.of(0, 4, 20, 24)
+];
 
 function getWinDetails(cardId, calledList, roomKey) {
   if (!calledList || calledList.length === 0) return null;
   const board = generateCartela(cardId);
-  const winLine = getWinningPattern(board, calledList, roomKey);
-  if (!winLine) return null;
-
-  const lastNum = Number(calledList.at(-1));
   const flat = [];
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
@@ -112,14 +82,35 @@ function getWinDetails(cardId, calledList, roomKey) {
     }
   }
 
-  const lastNumInWinLine = winLine.some((idx) => Number(flat.at(idx)) === lastNum);
-  if (!lastNumInWinLine) return null;
-
+  const lastNum = Number(calledList.at(-1));
   const prevList = calledList.slice(0, -1);
-  const wonBefore = getWinningPattern(board, prevList, roomKey);
-  if (wonBefore) return null;
 
-  return winLine;
+  function isLineComplete(line, list) {
+    return line.every((idx) => {
+      const val = flat.at(idx);
+      return val === 'FREE' || list.includes(Number(val));
+    });
+  }
+
+  if (String(roomKey) === '50') {
+    const allIdx = [];
+    for (let i = 0; i < 25; i++) allIdx.push(i);
+    const fullNow = isLineComplete(allIdx, calledList);
+    const fullBefore = isLineComplete(allIdx, prevList);
+    if (fullNow && !fullBefore) return allIdx;
+    return null;
+  }
+
+  for (let i = 0; i < ALL_WIN_LINES.length; i++) {
+    const line = ALL_WIN_LINES[i];
+    const containsLastNum = line.some((idx) => Number(flat.at(idx)) === lastNum);
+    if (!containsLastNum) continue;
+    if (isLineComplete(line, calledList) && !isLineComplete(line, prevList)) {
+      return line;
+    }
+  }
+
+  return null;
 }
 
 const mainMenu = {
