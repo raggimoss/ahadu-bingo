@@ -76,25 +76,21 @@ function checkPattern(board, calledList, roomKey) {
     return true;
   }
 
-  // 1. አግድም (Horizontal)
   if (has(0) && has(1) && has(2) && has(3) && has(4)) return true;
   if (has(5) && has(6) && has(7) && has(8) && has(9)) return true;
   if (has(10) && has(11) && has(12) && has(13) && has(14)) return true;
   if (has(15) && has(16) && has(17) && has(18) && has(19)) return true;
   if (has(20) && has(21) && has(22) && has(23) && has(24)) return true;
 
-  // 2. ወደ ታች (Vertical)
   if (has(0) && has(5) && has(10) && has(15) && has(20)) return true;
   if (has(1) && has(6) && has(11) && has(16) && has(21)) return true;
   if (has(2) && has(7) && has(12) && has(17) && has(22)) return true;
   if (has(3) && has(8) && has(13) && has(18) && has(23)) return true;
   if (has(4) && has(9) && has(14) && has(19) && has(24)) return true;
 
-  // 3. ስላሽ / ዲያጎናል (Diagonals)
   if (has(0) && has(6) && has(12) && has(18) && has(24)) return true;
   if (has(4) && has(8) && has(12) && has(16) && has(20)) return true;
 
-  // 4. አራቱ ማዕዘን ጥጎች (4 Corners)
   if (has(0) && has(4) && has(20) && has(24)) return true;
 
   return false;
@@ -238,9 +234,9 @@ bot.on('callback_query', (query) => {
 });
 
 const rooms = {
-  '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
-  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
+  '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
+  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
+  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null }
 };
 
 let lastSundayStartedDate = '';
@@ -299,10 +295,14 @@ setInterval(() => {
 function startBingoGame(r) {
   const room = rooms[r];
   room.active = true;
+  room.closing = false;
   room.called = [];
+  room.pendingWinners = [];
+  if (room.winTimeout) { clearTimeout(room.winTimeout); room.winTimeout = null; }
   io.emit('game_started', { room: r, pot: room.pot, playersCount: Object.keys(room.players).length });
   const interval = setInterval(() => {
     if (!room.active) return clearInterval(interval);
+    if (room.closing) return;
     let num;
     do { num = Math.floor(Math.random() * 75) + 1; } while (room.called.includes(num));
     room.called.push(num);
@@ -315,7 +315,7 @@ function startBingoGame(r) {
       playersCount: Object.keys(room.players).length
     });
     if (room.called.length >= 75) {
-      room.active = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
+      room.active = false; room.closing = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
       clearInterval(interval);
     }
   }, 4500);
@@ -352,17 +352,60 @@ io.on('connection', (socket) => {
   });
   socket.on('claim_bingo', (d) => {
     const roomKey = String(d.room), r = rooms[roomKey], cardId = Number(d.cartela);
-    if (!r || !r.active || !r.players[d.userId] || !r.players[d.userId].includes(cardId)) return;
+    if (!r || !r.active) return;
+    const userCards = r.players[String(d.userId)] || [];
+    if (!userCards.includes(cardId)) return;
 
     if (!checkWin(cardId, r.called, roomKey)) {
       return socket.emit('bingo_not_yet', { cartela: cardId });
     }
 
-    const u = getUser(d.userId), prize = Math.floor(r.pot * 0.8);
-    u.balance += prize;
-    r.active = false; r.timer = 20; r.taken = []; r.players = {}; r.pot = 0; r.called = [];
-    socket.emit('balance_update', u.balance);
-    io.emit('game_over', { room: roomKey, winnerName: u.name, winnerUsername: u.username ? '@' + u.username : 'የለም', winningCartela: cardId, prize: prize });
+    r.closing = true;
+    const alreadyClaimed = r.pendingWinners.some((w) => w.userId === String(d.userId) && w.cartela === cardId);
+    if (alreadyClaimed) return;
+
+    const u = getUser(d.userId);
+    const lastNum = r.called.at(-1);
+    r.pendingWinners.push({
+      userId: String(d.userId),
+      name: u.name,
+      username: u.username ? '@' + u.username : 'የለም',
+      cartela: cardId,
+      closingNumber: lastNum
+    });
+
+    if (!r.winTimeout) {
+      r.winTimeout = setTimeout(() => {
+        const winners = r.pendingWinners;
+        const totalPrize = Math.floor(r.pot * 0.8);
+        const share = Math.floor(totalPrize / winners.length);
+        const closingNum = winners.at(0).closingNumber;
+
+        winners.forEach((w) => {
+          const wu = getUser(w.userId);
+          wu.balance += share;
+          io.emit('balance_update_user', { userId: w.userId, balance: wu.balance });
+        });
+
+        r.active = false;
+        r.closing = false;
+        r.timer = 20;
+        r.taken = [];
+        r.players = {};
+        r.pot = 0;
+        r.called = [];
+        r.pendingWinners = [];
+        r.winTimeout = null;
+
+        io.emit('game_over', {
+          room: roomKey,
+          winners: winners,
+          closingNumber: closingNum,
+          totalPrize: totalPrize,
+          sharePrize: share
+        });
+      }, 1500);
+    }
   });
 });
 
