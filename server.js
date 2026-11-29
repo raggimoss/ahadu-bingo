@@ -60,12 +60,12 @@ function checkPattern(board, calledList, roomKey) {
   const flat = [];
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
-      flat.push(board[r][c]);
+      flat.push(board.at(r).at(c));
     }
   }
 
   function has(idx) {
-    const val = flat[idx];
+    const val = flat.at(idx);
     return val === 'FREE' || calledList.includes(Number(val));
   }
 
@@ -76,32 +76,26 @@ function checkPattern(board, calledList, roomKey) {
     return true;
   }
 
-  const lines = [,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
-    [0, 4, 20, 24]
-  ];
+  // 1. አግድም (Horizontal)
+  if (has(0) && has(1) && has(2) && has(3) && has(4)) return true;
+  if (has(5) && has(6) && has(7) && has(8) && has(9)) return true;
+  if (has(10) && has(11) && has(12) && has(13) && has(14)) return true;
+  if (has(15) && has(16) && has(17) && has(18) && has(19)) return true;
+  if (has(20) && has(21) && has(22) && has(23) && has(24)) return true;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    let ok = true;
-    for (let j = 0; j < line.length; j++) {
-      if (!has(line[j])) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) return true;
-  }
+  // 2. ወደ ታች (Vertical)
+  if (has(0) && has(5) && has(10) && has(15) && has(20)) return true;
+  if (has(1) && has(6) && has(11) && has(16) && has(21)) return true;
+  if (has(2) && has(7) && has(12) && has(17) && has(22)) return true;
+  if (has(3) && has(8) && has(13) && has(18) && has(23)) return true;
+  if (has(4) && has(9) && has(14) && has(19) && has(24)) return true;
+
+  // 3. ስላሽ / ዲያጎናል (Diagonals)
+  if (has(0) && has(6) && has(12) && has(18) && has(24)) return true;
+  if (has(4) && has(8) && has(12) && has(16) && has(20)) return true;
+
+  // 4. አራቱ ማዕዘን ጥጎች (4 Corners)
+  if (has(0) && has(4) && has(20) && has(24)) return true;
 
   return false;
 }
@@ -209,9 +203,9 @@ bot.on('message', (msg) => {
 bot.on('callback_query', (query) => {
   bot.answerCallbackQuery(query.id).catch(() => {});
   const parts = query.data.split('_');
-  const action = parts[0];
-  const targetUserId = parts[1];
-  const val = parts[2];
+  const action = parts.at(0);
+  const targetUserId = parts.at(1);
+  const val = parts.at(2);
 
   if (action === 'wmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
