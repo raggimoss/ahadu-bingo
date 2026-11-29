@@ -62,24 +62,23 @@ function checkPattern(board, calledList, roomKey) {
   if (String(roomKey) === '50') {
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
-        if (!has(board.at(r).at(c))) return false;
+        if (!has(board[r][c])) return false;
       }
     }
     return true;
   }
 
   for (let r = 0; r < 5; r++) {
-    const row = board.at(r);
-    if (has(row.at(0)) && has(row.at(1)) && has(row.at(2)) && has(row.at(3)) && has(row.at(4))) return true;
+    if (has(board[r]) && has(board[r]) && has(board[r]) && has(board[r]) && has(board[r])) return true;
   }
 
   for (let c = 0; c < 5; c++) {
-    if (has(board.at(0).at(c)) && has(board.at(1).at(c)) && has(board.at(2).at(c)) && has(board.at(3).at(c)) && has(board.at(4).at(c))) return true;
+    if (has(board[c]) && has(board[c]) && has(board[c]) && has(board[c]) && has(board[c])) return true;
   }
 
-  if (has(board.at(0).at(0)) && has(board.at(1).at(1)) && has(board.at(2).at(2)) && has(board.at(3).at(3)) && has(board.at(4).at(4))) return true;
-  if (has(board.at(0).at(4)) && has(board.at(1).at(3)) && has(board.at(2).at(2)) && has(board.at(3).at(1)) && has(board.at(4).at(0))) return true;
-  if (has(board.at(0).at(0)) && has(board.at(0).at(4)) && has(board.at(4).at(0)) && has(board.at(4).at(4))) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board) && has(board) && has(board) && has(board)) return true;
 
   return false;
 }
@@ -87,7 +86,11 @@ function checkPattern(board, calledList, roomKey) {
 function checkWin(cardId, calledList, roomKey) {
   if (!calledList || calledList.length === 0) return false;
   const board = generateCartela(cardId);
-  return checkPattern(board, calledList, roomKey);
+  const wonNow = checkPattern(board, calledList, roomKey);
+  if (!wonNow) return false;
+  const prevList = calledList.slice(0, -1);
+  const wonBefore = checkPattern(board, prevList, roomKey);
+  return !wonBefore;
 }
 
 const mainMenu = {
@@ -182,9 +185,9 @@ bot.on('message', (msg) => {
 });
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  const action = parts.at(0);
-  const targetUserId = parts.at(1);
-  const val = parts.at(2);
+  const action = parts;
+  const targetUserId = parts;
+  const val = parts;
 
   if (action === 'wmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
@@ -334,9 +337,7 @@ io.on('connection', (socket) => {
     if (!r || !r.active || !r.players[d.userId] || !r.players[d.userId].includes(cardId)) return;
 
     if (!checkWin(cardId, r.called, roomKey)) {
-      r.players[d.userId] = r.players[d.userId].filter((c) => c !== cardId);
-      if (r.players[d.userId].length === 0) delete r.players[d.userId];
-      return socket.emit('cartela_banned', { cartela: cardId });
+      return socket.emit('bingo_not_yet', { cartela: cardId });
     }
 
     const u = getUser(d.userId), prize = Math.floor(r.pot * 0.8);
