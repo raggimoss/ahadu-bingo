@@ -117,7 +117,7 @@ const mainMenu = {
 
 bot.onText(/\/start/, (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
-  bot.sendMessage(msg.chat.id, 'እንኳን ወደ JOLLY BINGO በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
+  bot.sendMessage(msg.chat.id, 'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
 });
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
@@ -141,7 +141,7 @@ bot.on('message', (msg) => {
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
     const personalUrl = WEBAPP_URL + (WEBAPP_URL.includes('?') ? '&' : '?') + 'uid=' + user.id;
     bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
-      reply_markup: { inline_keyboard: [[{ text: '🎱 JOLLY BINGOን ክፈት', web_app: { url: personalUrl } }]] }
+      reply_markup: { inline_keyboard: [[{ text: '🎱 AHADU BINGOን ክፈት', web_app: { url: personalUrl } }]] }
     });
   } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
     user.step = 'WAIT_DEPOSIT';
@@ -426,4 +426,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('JOLLY BINGO Server running on port ' + PORT));
+server.listen(PORT, () => console.log('AHADU BINGO Server running on port ' + PORT));
