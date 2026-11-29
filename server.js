@@ -78,25 +78,21 @@ function getWinningPattern(board, calledList, roomKey) {
     return allIdx;
   }
 
-  // 1. አግድም (Horizontal)
   if (has(0) && has(1) && has(2) && has(3) && has(4)) return Array.of(0, 1, 2, 3, 4);
   if (has(5) && has(6) && has(7) && has(8) && has(9)) return Array.of(5, 6, 7, 8, 9);
   if (has(10) && has(11) && has(12) && has(13) && has(14)) return Array.of(10, 11, 12, 13, 14);
   if (has(15) && has(16) && has(17) && has(18) && has(19)) return Array.of(15, 16, 17, 18, 19);
   if (has(20) && has(21) && has(22) && has(23) && has(24)) return Array.of(20, 21, 22, 23, 24);
 
-  // 2. ወደ ታች (Vertical)
   if (has(0) && has(5) && has(10) && has(15) && has(20)) return Array.of(0, 5, 10, 15, 20);
   if (has(1) && has(6) && has(11) && has(16) && has(21)) return Array.of(1, 6, 11, 16, 21);
   if (has(2) && has(7) && has(12) && has(17) && has(22)) return Array.of(2, 7, 12, 17, 22);
   if (has(3) && has(8) && has(13) && has(18) && has(23)) return Array.of(3, 8, 13, 18, 23);
   if (has(4) && has(9) && has(14) && has(19) && has(24)) return Array.of(4, 9, 14, 19, 24);
 
-  // 3. ስላሽ / ዲያጎናል (Diagonals)
   if (has(0) && has(6) && has(12) && has(18) && has(24)) return Array.of(0, 6, 12, 18, 24);
   if (has(4) && has(8) && has(12) && has(16) && has(20)) return Array.of(4, 8, 12, 16, 20);
 
-  // 4. አራቱ ማዕዘን ጥጎች (4 Corners)
   if (has(0) && has(4) && has(20) && has(24)) return Array.of(0, 4, 20, 24);
 
   return null;
@@ -322,8 +318,23 @@ function startBingoGame(r) {
       playersCount: Object.keys(room.players).length
     });
     if (room.called.length >= 75) {
-      room.active = false; room.closing = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
+      room.active = false;
+      room.closing = false;
+      room.timer = 20;
+      room.taken = [];
+      room.players = {};
+      room.pot = 0;
+      room.called = [];
       clearInterval(interval);
+      io.emit('game_over', {
+        room: r,
+        noWinner: true,
+        winners: [],
+        closingNumber: num,
+        calledList: [],
+        totalPrize: 0,
+        sharePrize: 0
+      });
     }
   }, 4500);
 }

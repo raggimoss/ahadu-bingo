@@ -156,7 +156,7 @@
     <div class="winner-row"><span>ጠቅላላ ደራሽ (80%):</span><b id="w-total-prize" style="color:#22c55e;">0 ብር</b></div>
     <div class="swipe-hint hidden" id="w-swipe-hint">👉 ሌሎች አሸናፊዎችን ለማየት ወደ ጎን ይሳቡ</div>
     <div class="winner-slider" id="w-list"></div>
-    <div id="w-auto-close-msg" style="font-size:11px; color:#94a3b8; margin-top:6px;">⏳ በ 5 ሰከንድ ውስጥ ወደ ካርቴላ መቁረጫ ይወስድዎታል...</div>
+    <div id="w-auto-close-msg" style="font-size:11px; color:#94a3b8; margin-top:6px;">⏳ በ 5 ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...</div>
     <button class="close-modal-btn" onclick="closeWinnerModal()">እሺ</button>
   </div>
 </div>
@@ -484,34 +484,45 @@
     myCartelas = []; updateBottomBadges();
     if (currentRoom === String(d.room)) {
       const winners = d.winners || [];
-      document.getElementById('w-title').innerText = winners.length > 1 ? '🏆 ' + winners.length + ' አሸናፊዎች (እኩል ተካፍለዋል)!' : '🏆 ቢንጎ አሸናፊ!';
-      document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber);
-      document.getElementById('w-total-prize').innerText = d.totalPrize + ' ብር';
-      document.getElementById('w-swipe-hint').classList.toggle('hidden', winners.length <= 1);
-      
-      const listHtml = winners.map(function(w, idx) {
-        const boardHtml = buildWinningCardHtml(w.cartela, w.winLine, d.calledList);
-        const badge = winners.length > 1 ? '<span style="background:#facc15; color:#000; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:900;">' + (idx + 1) + ' / ' + winners.length + '</span>' : '';
-        return '<div class="winner-box-item">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><span>👤 ስም: <b>' + w.name + '</b> <span style="color:#38bdf8; font-size:11px;">(' + w.username + ')</span></span>' + badge + '</div>' +
-          '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>🎱 የበላው ካርቴላ:</span><b style="color:#facc15;">#' + w.cartela + '</b></div>' +
-          '<div style="display:flex; justify-content:space-between;"><span>💰 የደረሰው ሽልማት:</span><b style="color:#22c55e;">' + d.sharePrize + ' ብር</b></div>' +
-          boardHtml +
-        '</div>';
-      }).join('');
-      const wListEl = document.getElementById('w-list');
-      wListEl.innerHTML = listHtml;
-      wListEl.scrollLeft = 0;
+      const isNoWinner = d.noWinner || winners.length === 0;
+
+      if (isNoWinner) {
+        document.getElementById('w-title').innerText = '⏰ ጨዋታው አልቋል (አሸናፊ የለም)';
+        document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber);
+        document.getElementById('w-total-prize').innerText = '0 ብር';
+        document.getElementById('w-swipe-hint').classList.add('hidden');
+        document.getElementById('w-list').innerHTML = '<div class="winner-box-item" style="text-align:center; color:#cbd5e1; font-size:13px;">75ቱም ቁጥሮች ተጠርተው ማንም አልዘጋም።</div>';
+      } else {
+        document.getElementById('w-title').innerText = winners.length > 1 ? '🏆 ' + winners.length + ' አሸናፊዎች (እኩል ተካፍለዋል)!' : '🏆 ቢንጎ አሸናፊ!';
+        document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber);
+        document.getElementById('w-total-prize').innerText = d.totalPrize + ' ብር';
+        document.getElementById('w-swipe-hint').classList.toggle('hidden', winners.length <= 1);
+        
+        const listHtml = winners.map(function(w, idx) {
+          const boardHtml = buildWinningCardHtml(w.cartela, w.winLine, d.calledList);
+          const badge = winners.length > 1 ? '<span style="background:#facc15; color:#000; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:900;">' + (idx + 1) + ' / ' + winners.length + '</span>' : '';
+          return '<div class="winner-box-item">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><span>👤 ስም: <b>' + w.name + '</b> <span style="color:#38bdf8; font-size:11px;">(' + w.username + ')</span></span>' + badge + '</div>' +
+            '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>🎱 የበላው ካርቴላ:</span><b style="color:#facc15;">#' + w.cartela + '</b></div>' +
+            '<div style="display:flex; justify-content:space-between;"><span>💰 የደረሰው ሽልማት:</span><b style="color:#22c55e;">' + d.sharePrize + ' ብር</b></div>' +
+            boardHtml +
+          '</div>';
+        }).join('');
+        const wListEl = document.getElementById('w-list');
+        wListEl.innerHTML = listHtml;
+        wListEl.scrollLeft = 0;
+      }
+
       document.getElementById('winner-modal').classList.remove('hidden');
 
       if (winAutoTimer) clearInterval(winAutoTimer);
       let secLeft = 5;
       const msgEl = document.getElementById('w-auto-close-msg');
-      if (msgEl) msgEl.innerText = '⏳ በ ' + secLeft + ' ሰከንድ ውስጥ ወደ ካርቴላ መቁረጫ ይወስድዎታል...';
+      if (msgEl) msgEl.innerText = '⏳ በ ' + secLeft + ' ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...';
       winAutoTimer = setInterval(function() {
         secLeft--;
         if (secLeft > 0) {
-          if (msgEl) msgEl.innerText = '⏳ በ ' + secLeft + ' ሰከንድ ውስጥ ወደ ካርቴላ መቁረጫ ይወስድዎታል...';
+          if (msgEl) msgEl.innerText = '⏳ በ ' + secLeft + ' ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...';
         } else {
           closeWinnerModal();
         }
