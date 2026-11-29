@@ -12,7 +12,7 @@
     .header { background: #1e293b; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
     .brand { font-size: 18px; font-weight: bold; color: #facc15; }
     .balance-badge { background: #16a34a; padding: 6px 12px; border-radius: 20px; font-weight: bold; font-size: 14px; }
-    .container { padding: 12px; max-width: 540px; margin: auto; }
+    .container { padding: 12px; max-width: 720px; margin: auto; }
     .room-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 14px; cursor: pointer; }
     .room-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .room-title { font-size: 18px; font-weight: bold; color: #38bdf8; }
@@ -33,23 +33,31 @@
     .mb-cell.free { background: #facc15; color: #000; font-size: 8px; }
     .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b; padding: 10px 16px; border-top: 2px solid #334155; z-index: 20; font-size: 13px; }
     .mini-badge { background: #facc15; color: #000; padding: 3px 9px; border-radius: 12px; font-weight: 900; font-size: 12px; margin-left: 6px; display: inline-block; }
-    .call-box { text-align: center; background: #1e293b; padding: 10px; border-radius: 12px; margin-bottom: 12px; }
-    .current-num { font-size: 38px; font-weight: 900; color: #facc15; margin: 2px 0; }
-    .last-5 { display: flex; justify-content: center; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
-    .last-5 span { background: #334155; padding: 4px 9px; border-radius: 12px; font-size: 12px; font-weight: bold; color: #38bdf8; }
-    .boards-wrap { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .boards-wrap.single { grid-template-columns: 1fr; max-width: 320px; margin: auto; }
-    .bingo-card { background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 6px; }
+    .play-layout { display: flex; gap: 10px; align-items: flex-start; }
+    .play-left { flex: 1.45; min-width: 0; }
+    .play-right { flex: 1; min-width: 135px; display: flex; flex-direction: column; gap: 8px; }
+    .call-box { text-align: center; background: #1e293b; border: 1px solid #334155; padding: 10px 6px; border-radius: 12px; }
+    .current-num { font-size: 32px; font-weight: 900; color: #facc15; margin: 4px 0; }
+    .stats-box { background: #1e293b; border: 1px solid #334155; padding: 8px; border-radius: 10px; font-size: 12px; }
+    .stat-row { display: flex; justify-content: space-between; margin-bottom: 4px; color: #cbd5e1; }
+    .stat-row:last-child { margin-bottom: 0; }
+    .called-box { background: #1e293b; border: 1px solid #334155; padding: 8px; border-radius: 10px; text-align: center; }
+    .called-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px; max-height: 180px; overflow-y: auto; }
+    .called-list span { background: #334155; padding: 3px 7px; border-radius: 8px; font-size: 11px; font-weight: bold; color: #38bdf8; }
+    .called-list span.latest { background: #facc15; color: #000; }
+    .boards-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .bingo-card { background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 6px; transition: opacity 0.2s; }
+    .bingo-card.locked { border-color: #ef4444; opacity: 0.55; pointer-events: none; }
     .card-label { font-size: 12px; font-weight: bold; color: #facc15; margin-bottom: 5px; text-align: center; }
     .b-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
-    .b-head { text-align: center; font-weight: 900; font-size: 13px; padding: 4px 0; border-radius: 4px; color: #000; }
+    .b-head { text-align: center; font-weight: 900; font-size: 12px; padding: 4px 0; border-radius: 4px; color: #000; }
     .bh-B { background: #38bdf8; } .bh-I { background: #f472b6; } .bh-N { background: #facc15; } .bh-G { background: #4ade80; } .bh-O { background: #fb923c; }
-    .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 7px 0; text-align: center; font-size: 12px; font-weight: bold; border-radius: 4px; cursor: pointer; user-select: none; }
+    .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 6px 0; text-align: center; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; user-select: none; }
     .b-cell.marked { background: #22c55e; color: #000; border-color: #22c55e; }
-    .b-cell.free { background: #facc15; color: #000; font-size: 10px; }
-    .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 10px 4px; font-size: 13px; font-weight: 900; border-radius: 8px; margin-top: 8px; cursor: pointer; }
+    .b-cell.free { background: #facc15; color: #000; font-size: 9px; }
+    .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 9px 4px; font-size: 13px; font-weight: 900; border-radius: 8px; margin-top: 8px; cursor: pointer; }
     .card-bingo-btn:disabled { background: #ef4444; color: #fff; cursor: not-allowed; }
-    .spectate-note { background: #334155; color: #facc15; padding: 10px; border-radius: 8px; text-align: center; font-size: 13px; margin-top: 10px; }
+    .spectate-note { background: #334155; color: #facc15; padding: 10px; border-radius: 8px; text-align: center; font-size: 12px; }
     .hidden { display: none !important; }
     .back-btn { background: #475569; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 100; padding: 16px; }
@@ -89,14 +97,26 @@
   </div>
   <div id="play-view" class="hidden">
     <button class="back-btn" onclick="goHome()">← ተመለስ</button>
-    <div class="call-box">
-      <div style="font-size:12px; color:#94a3b8;">አሁን የተጠራ ቁጥር</div>
-      <div class="current-num" id="curr-num">--</div>
-      <div style="font-size:11px; color:#94a3b8;">ያለፉት 5 ቁጥሮች</div>
-      <div class="last-5" id="last-5-nums"></div>
+    <div class="play-layout">
+      <div class="play-left">
+        <div class="boards-wrap" id="my-boards"></div>
+        <div class="spectate-note hidden" id="spectate-note">👀 ጨዋታውን በቀጥታ እየተመለከቱ ነው</div>
+      </div>
+      <div class="play-right">
+        <div class="call-box">
+          <div style="font-size:11px; color:#94a3b8;">የተጠራ ቁጥር</div>
+          <div class="current-num" id="curr-num">--</div>
+        </div>
+        <div class="stats-box">
+          <div class="stat-row"><span>ደራሽ ብር:</span><b id="live-pot" style="color:#22c55e;">0 ብር</b></div>
+          <div class="stat-row"><span>ተጫዋቾች:</span><b id="live-players" style="color:#38bdf8;">0</b></div>
+        </div>
+        <div class="called-box">
+          <div style="font-size:11px; color:#94a3b8;">የተጠሩ ቁጥሮች</div>
+          <div class="called-list" id="called-nums-list"></div>
+        </div>
+      </div>
     </div>
-    <div class="boards-wrap" id="my-boards"></div>
-    <div class="spectate-note hidden" id="spectate-note">👀 ጨዋታውን በቀጥታ እየተመለከቱ ነው</div>
   </div>
 </div>
 <div class="modal-overlay hidden" id="winner-modal">
@@ -199,14 +219,16 @@
       wrap.appendChild(card);
     });
   }
+
   function renderMyBoards() {
     const wrap = document.getElementById('my-boards');
     wrap.innerHTML = '';
-    wrap.className = 'boards-wrap' + (myCartelas.length === 1 ? ' single' : '');
     myCartelas.forEach(function(cid) {
+      const isBanned = bannedCartelas.includes(cid);
       const board = generateCartela(cid);
       const card = document.createElement('div');
-      card.className = 'bingo-card';
+      card.className = 'bingo-card' + (isBanned ? ' locked' : '');
+      card.id = 'card-box-' + cid;
       card.innerHTML = '<div class="card-label">ካርቴላ #' + cid + '</div>';
       const grid = document.createElement('div');
       grid.className = 'b-grid';
@@ -225,8 +247,9 @@
             cell.setAttribute('data-num', val);
             cell.innerText = val;
             cell.onclick = function() {
+              if (bannedCartelas.includes(cid)) return;
               const isMarked = !cell.classList.contains('marked');
-              document.querySelectorAll('.b-cell[data-num="' + val + '"]').forEach(function(el) {
+              card.querySelectorAll('.b-cell[data-num="' + val + '"]').forEach(function(el) {
                 el.classList.toggle('marked', isMarked);
               });
             };
@@ -238,7 +261,7 @@
       const bBtn = document.createElement('button');
       bBtn.className = 'card-bingo-btn';
       bBtn.id = 'bingo-btn-' + cid;
-      if (bannedCartelas.includes(cid)) { bBtn.disabled = true; bBtn.innerText = '🚫 #' + cid + ' ታግዷል'; }
+      if (isBanned) { bBtn.disabled = true; bBtn.innerText = '🚫 #' + cid + ' ተዘግቷል'; }
       else {
         bBtn.innerText = '🎉 BINGO (#' + cid + ')';
         bBtn.onclick = function() { socket.emit('claim_bingo', { userId: userId, room: currentRoom, cartela: cid }); };
@@ -246,6 +269,17 @@
       card.appendChild(bBtn);
       wrap.appendChild(card);
     });
+  }
+  function renderCalledList(called) {
+    const listEl = document.getElementById('called-nums-list');
+    if (!called || called.length === 0) {
+      listEl.innerHTML = '';
+      return;
+    }
+    const reversed = called.slice().reverse();
+    listEl.innerHTML = reversed.map(function(n, idx) {
+      return '<span class="' + (idx === 0 ? 'latest' : '') + '">' + formatCall(n) + '</span>';
+    }).join('');
   }
 
   socket.emit('register_user', { userId: userId, firstName: uObj.first_name || 'ተጫዋች', username: uObj.username || '' });
@@ -261,7 +295,11 @@
       el.classList.toggle('live', rooms[r].active);
       document.getElementById('players-' + r).innerText = rooms[r].playersCount;
       document.getElementById('pot-' + r).innerText = Math.floor(rooms[r].pot * 0.8);
-      if (currentRoom === r && !rooms[r].active) document.getElementById('room-countdown').innerText = rooms[r].timer + ' ሰከንድ';
+      if (currentRoom === r) {
+        if (!rooms[r].active) document.getElementById('room-countdown').innerText = rooms[r].timer + ' ሰከንድ';
+        document.getElementById('live-pot').innerText = Math.floor(rooms[r].pot * 0.8) + ' ብር';
+        document.getElementById('live-players').innerText = rooms[r].playersCount;
+      }
     });
     if (rooms['50']) {
       document.getElementById('players-50').innerText = rooms['50'].playersCount;
@@ -271,6 +309,10 @@
       else if (rooms['50'].timerText) {
         t50.innerText = rooms['50'].timerText; t50.classList.remove('live');
         if (currentRoom === '50') document.getElementById('room-countdown').innerText = rooms['50'].timerText;
+      }
+      if (currentRoom === '50') {
+        document.getElementById('live-pot').innerText = Math.floor(rooms['50'].pot * 0.8) + ' ብር';
+        document.getElementById('live-players').innerText = rooms['50'].playersCount;
       }
     }
   });
@@ -283,18 +325,20 @@
     currentRoom = rKey;
     const info = state[currentRoom];
     document.getElementById('home-view').classList.add('hidden');
-    if (info && info.active) { showPlay(info.called || []); return; }
+    if (info && info.active) { showPlay(info.called || [], info.pot || 0, info.playersCount || 0); return; }
     document.getElementById('select-view').classList.remove('hidden');
     document.getElementById('room-header').innerText = amt + ' ብር ካርቴላ (ከፍተኛ 2)';
     renderGrid(info ? info.taken : []);
     renderSelectMiniBoards();
   }
 
-  function showPlay(called) {
+  function showPlay(called, pot, playersCount) {
     document.getElementById('select-view').classList.add('hidden');
     document.getElementById('play-view').classList.remove('hidden');
     document.getElementById('curr-num').innerText = called.length ? formatCall(called[called.length - 1]) : '--';
-    document.getElementById('last-5-nums').innerHTML = called.slice(-6, -1).reverse().map(function(n) { return '<span>' + formatCall(n) + '</span>'; }).join('');
+    document.getElementById('live-pot').innerText = Math.floor((pot || 0) * 0.8) + ' ብር';
+    document.getElementById('live-players').innerText = playersCount || 0;
+    renderCalledList(called);
     renderMyBoards();
     document.getElementById('spectate-note').classList.toggle('hidden', myCartelas.length > 0);
   }
@@ -361,19 +405,25 @@
       renderGrid(t);
     }
   });
-  socket.on('game_started', function(d) { if (currentRoom === String(d.room)) showPlay([]); });
+  socket.on('game_started', function(d) {
+    if (currentRoom === String(d.room)) showPlay([], d.pot, d.playersCount);
+  });
   socket.on('number_called', function(d) {
     if (currentRoom === String(d.room)) {
       document.getElementById('curr-num').innerText = formatCall(d.current);
-      document.getElementById('last-5-nums').innerHTML = d.last5.map(function(n) { return '<span>' + formatCall(n) + '</span>'; }).join('');
+      if (d.pot !== undefined) document.getElementById('live-pot').innerText = Math.floor(d.pot * 0.8) + ' ብር';
+      if (d.playersCount !== undefined) document.getElementById('live-players').innerText = d.playersCount;
+      renderCalledList(d.called || []);
       playVoice(d.current);
     }
   });
   socket.on('cartela_banned', function(d) {
-    alert('⚠️ ካርቴላ #' + d.cartela + ' ቢንጎ ሳይሞላ ስለተጫኑ ታግዷል!');
+    alert('⚠️ ካርቴላ #' + d.cartela + ' ቢንጎ ሳይሞላ ስለተጫኑ ተዘግቷል!');
     bannedCartelas.push(d.cartela);
+    const cardBox = document.getElementById('card-box-' + d.cartela);
+    if (cardBox) cardBox.classList.add('locked');
     const b = document.getElementById('bingo-btn-' + d.cartela);
-    if (b) { b.disabled = true; b.innerText = '🚫 #' + d.cartela + ' ታግዷል'; }
+    if (b) { b.disabled = true; b.innerText = '🚫 #' + d.cartela + ' ተዘግቷል'; }
   });
   socket.on('game_over', function(d) {
     if (currentRoom === String(d.room)) {

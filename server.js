@@ -56,7 +56,6 @@ function generateCartela(cardId) {
   }
   return board;
 }
-
 function checkPattern(board, calledList, roomKey) {
   function has(val) { return val === 'FREE' || calledList.includes(val); }
 
@@ -73,9 +72,11 @@ function checkPattern(board, calledList, roomKey) {
     const row = board.at(r);
     if (has(row.at(0)) && has(row.at(1)) && has(row.at(2)) && has(row.at(3)) && has(row.at(4))) return true;
   }
+
   for (let c = 0; c < 5; c++) {
     if (has(board.at(0).at(c)) && has(board.at(1).at(c)) && has(board.at(2).at(c)) && has(board.at(3).at(c)) && has(board.at(4).at(c))) return true;
   }
+
   if (has(board.at(0).at(0)) && has(board.at(1).at(1)) && has(board.at(2).at(2)) && has(board.at(3).at(3)) && has(board.at(4).at(4))) return true;
   if (has(board.at(0).at(4)) && has(board.at(1).at(3)) && has(board.at(2).at(2)) && has(board.at(3).at(1)) && has(board.at(4).at(0))) return true;
   if (has(board.at(0).at(0)) && has(board.at(0).at(4)) && has(board.at(4).at(0)) && has(board.at(4).at(4))) return true;
@@ -86,12 +87,9 @@ function checkPattern(board, calledList, roomKey) {
 function checkWin(cardId, calledList, roomKey) {
   if (!calledList || calledList.length === 0) return false;
   const board = generateCartela(cardId);
-  const wonNow = checkPattern(board, calledList, roomKey);
-  if (!wonNow) return false;
-  const prevList = calledList.slice(0, -1);
-  const wonBefore = checkPattern(board, prevList, roomKey);
-  return !wonBefore;
+  return checkPattern(board, calledList, roomKey);
 }
+
 const mainMenu = {
   reply_markup: {
     keyboard: [
@@ -107,7 +105,6 @@ bot.onText(/\/start/, (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
   bot.sendMessage(msg.chat.id, 'እንኳን ወደ አሀዱ ቢንጎ (Ahadu Bingo) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
 });
-
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
   if (!text || text.startsWith('/')) return;
@@ -277,17 +274,25 @@ setInterval(() => {
     '50': { timerText: sunInfo.text, isOpen: sunInfo.isOpen, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
+
 function startBingoGame(r) {
   const room = rooms[r];
   room.active = true;
   room.called = [];
-  io.emit('game_started', { room: r });
+  io.emit('game_started', { room: r, pot: room.pot, playersCount: Object.keys(room.players).length });
   const interval = setInterval(() => {
     if (!room.active) return clearInterval(interval);
     let num;
     do { num = Math.floor(Math.random() * 75) + 1; } while (room.called.includes(num));
     room.called.push(num);
-    io.emit('number_called', { room: r, current: num, last5: room.called.slice(-6, -1).reverse() });
+    io.emit('number_called', { 
+      room: r, 
+      current: num, 
+      called: room.called,
+      last5: room.called.slice(-6, -1).reverse(),
+      pot: room.pot,
+      playersCount: Object.keys(room.players).length
+    });
     if (room.called.length >= 75) {
       room.active = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
       clearInterval(interval);
