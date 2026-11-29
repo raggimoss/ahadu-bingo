@@ -49,7 +49,7 @@
     .call-circle-label { font-size: 8px; font-weight: 800; opacity: 0.75; line-height: 1; }
     .current-num { font-size: 17px; font-weight: 900; color: #000; line-height: 1.1; }
     .play-layout { display: flex; gap: 6px; align-items: flex-start; }
-    .play-left { flex: 1.05; min-width: 120px; }
+    .play-left { flex: 1.05; min-width: 120px; display: flex; flex-direction: column; gap: 6px; }
     .play-right { flex: 1.45; min-width: 0; }
     .master-board { background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 9px; }
     .mb-grid-75 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
@@ -57,13 +57,18 @@
     .m-cell { background: #0f172a; color: #475569; text-align: center; font-size: 10px; font-weight: bold; padding: 4px 0; border-radius: 2.5px; transition: all 0.2s; }
     .m-cell.lit { background: #22c55e; color: #000; font-weight: 900; }
     .m-cell.latest { background: #facc15 !important; color: #000 !important; font-weight: 900; box-shadow: 0 0 6px rgba(250, 204, 21, 0.95); }
+
+    /* ከሚመዘገበው BINGO ሰሌዳ ስር የሚቀመጥ የ Auto-Mark መፍቀጃ ቁልፍ */
+    .auto-mark-btn { width: 100%; background: #334155; color: #cbd5e1; border: 1.5px solid #475569; padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; text-align: center; transition: all 0.2s; }
+    .auto-mark-btn.on { background: #16a34a; color: #fff; border-color: #4ade80; box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+
     .boards-wrap { display: flex; flex-direction: column; gap: 6px; }
     .bingo-card { background: #1e293b; border: 1.5px solid #334155; border-radius: 8px; padding: 5px 4px; }
     .card-label { font-size: 10.5px; font-weight: bold; color: #facc15; margin-bottom: 3px; text-align: center; line-height: 1.1; }
     .b-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
     .b-head { text-align: center; font-weight: 900; font-size: 10.5px; padding: 2.5px 0; border-radius: 3px; color: #000; }
     .bh-B { background: #38bdf8; } .bh-I { background: #f472b6; } .bh-N { background: #facc15; } .bh-G { background: #4ade80; } .bh-O { background: #fb923c; }
-    .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 5.5px 0; text-align: center; font-size: 11px; font-weight: bold; border-radius: 3px; user-select: none; line-height: 1.1; transition: all 0.15s; }
+    .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 5.5px 0; text-align: center; font-size: 11px; font-weight: bold; border-radius: 3px; cursor: pointer; user-select: none; line-height: 1.1; transition: all 0.15s; }
     .b-cell.marked { background: #22c55e; color: #000; border-color: #22c55e; }
     .b-cell.free { background: #facc15; color: #000; font-size: 7.5px; }
     .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 6.5px 4px; font-size: 11.5px; font-weight: 900; border-radius: 6px; margin-top: 5px; cursor: pointer; }
@@ -146,6 +151,8 @@
         <div class="master-board">
           <div class="mb-grid-75" id="master-bingo-grid"></div>
         </div>
+        <!-- ከ BINGO መመዝገቢያው ስር የሚቀመጥ የ Auto-Mark መፍቀጃ -->
+        <button class="auto-mark-btn" id="auto-mark-toggle-btn" onclick="toggleAutoMark()">🤖 Auto: OFF</button>
       </div>
       <div class="play-right">
         <div class="boards-wrap" id="my-boards"></div>
@@ -172,7 +179,7 @@
   const socket = io();
   const uObj = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
   const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
-  let currentRoom = null, myCartelas = [], state = {}, isMuted = false, winAutoTimer = null;
+  let currentRoom = null, myCartelas = [], state = {}, isMuted = false, isAutoMark = false, lastCalledList = [], winAutoTimer = null;
 
   const audioCache = {};
   let audioPreloaded = false;
@@ -248,11 +255,25 @@
     }
     return board;
   }
+  function toggleAutoMark() {
+    isAutoMark = !isAutoMark;
+    const btn = document.getElementById('auto-mark-toggle-btn');
+    if (isAutoMark) {
+      btn.innerText = '🤖 Auto: ON';
+      btn.classList.add('on');
+      autoMarkMyBoards(lastCalledList);
+    } else {
+      btn.innerText = '🤖 Auto: OFF';
+      btn.classList.remove('on');
+    }
+  }
+
   function autoMarkMyBoards(calledList) {
+    if (!isAutoMark) return;
     const list = calledList || [];
     document.querySelectorAll('#my-boards .b-cell[data-num]').forEach(function(el) {
       const num = Number(el.getAttribute('data-num'));
-      el.classList.toggle('marked', list.includes(num));
+      if (list.includes(num)) el.classList.add('marked');
     });
   }
 
@@ -280,10 +301,16 @@
             cell.className = 'b-cell free marked';
             cell.innerText = 'FREE';
           } else {
-            const isCalled = list.includes(Number(val));
+            const isCalled = isAutoMark && list.includes(Number(val));
             cell.className = 'b-cell' + (isCalled ? ' marked' : '');
             cell.setAttribute('data-num', val);
             cell.innerText = val;
+            cell.onclick = function() {
+              const isMarked = !cell.classList.contains('marked');
+              document.querySelectorAll('#my-boards .b-cell[data-num="' + val + '"]').forEach(function(el) {
+                el.classList.toggle('marked', isMarked);
+              });
+            };
           }
           grid.appendChild(cell);
         }
@@ -421,15 +448,18 @@
     renderGrid(info ? info.taken : []);
   }
   function showPlay(called, pot, playersCount) {
+    lastCalledList = called || [];
     document.getElementById('select-view').classList.add('hidden');
     document.getElementById('play-view').classList.remove('hidden');
     document.getElementById('top-back-btn').classList.remove('hidden');
-    document.getElementById('curr-num').innerText = called.length ? formatCall(called[called.length - 1]) : '--';
+    document.getElementById('curr-num').innerText = lastCalledList.length ? formatCall(lastCalledList[lastCalledList.length - 1]) : '--';
     document.getElementById('live-pot').innerText = Math.floor((pot || 0) * 0.8) + ' ብር';
     document.getElementById('live-players').innerText = playersCount || 0;
-    renderMasterBoard(called);
-    renderMyBoards(called);
-    document.getElementById('spectate-note').classList.toggle('hidden', myCartelas.length > 0);
+    renderMasterBoard(lastCalledList);
+    renderMyBoards(lastCalledList);
+    const hasCards = myCartelas.length > 0;
+    document.getElementById('spectate-note').classList.toggle('hidden', hasCards);
+    document.getElementById('auto-mark-toggle-btn').classList.toggle('hidden', !hasCards);
   }
 
   function goHome() {
@@ -505,19 +535,19 @@
   socket.on('number_called', function(d) {
     if (currentRoom === String(d.room)) {
       playVoice(d.current);
-      const calledList = d.called || [];
+      lastCalledList = d.called || [];
       document.getElementById('curr-num').innerText = formatCall(d.current);
       if (d.pot !== undefined) document.getElementById('live-pot').innerText = Math.floor(d.pot * 0.8) + ' ብር';
       if (d.playersCount !== undefined) document.getElementById('live-players').innerText = d.playersCount;
-      renderMasterBoard(calledList);
-      autoMarkMyBoards(calledList);
+      renderMasterBoard(lastCalledList);
+      autoMarkMyBoards(lastCalledList);
     }
   });
   socket.on('bingo_not_yet', function(d) {
     alert('⚠️ ካርቴላ #' + d.cartela + ' አልዘጋም! ጨዋታውን ይቀጥሉ።');
   });
   socket.on('game_over', function(d) {
-    myCartelas = []; updateBottomBadges();
+    myCartelas = []; lastCalledList = []; updateBottomBadges();
     if (currentRoom === String(d.room)) {
       const winners = d.winners || [];
       const isNoWinner = d.noWinner || winners.length === 0;
