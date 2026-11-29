@@ -101,7 +101,25 @@ function getWinningPattern(board, calledList, roomKey) {
 function getWinDetails(cardId, calledList, roomKey) {
   if (!calledList || calledList.length === 0) return null;
   const board = generateCartela(cardId);
-  return getWinningPattern(board, calledList, roomKey);
+  const winLine = getWinningPattern(board, calledList, roomKey);
+  if (!winLine) return null;
+
+  const lastNum = Number(calledList.at(-1));
+  const flat = [];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      flat.push(board.at(r).at(c));
+    }
+  }
+
+  const lastNumInWinLine = winLine.some((idx) => Number(flat.at(idx)) === lastNum);
+  if (!lastNumInWinLine) return null;
+
+  const prevList = calledList.slice(0, -1);
+  const wonBefore = getWinningPattern(board, prevList, roomKey);
+  if (wonBefore) return null;
+
+  return winLine;
 }
 
 const mainMenu = {
@@ -329,6 +347,7 @@ function startBingoGame(r) {
         noWinner: true,
         winners: [],
         closingNumber: num,
+        callCount: 75,
         calledList: [],
         totalPrize: 0,
         sharePrize: 0
@@ -374,7 +393,7 @@ io.on('connection', (socket) => {
 
     const winLine = getWinDetails(cardId, r.called, roomKey);
     if (!winLine) {
-      return socket.emit('bingo_not_yet', { cartela: cardId });
+      return socket.emit('bingo_not_yet', { cartela: cardId, lastNum: r.called.at(-1) });
     }
 
     r.closing = true;
@@ -420,6 +439,7 @@ io.on('connection', (socket) => {
           room: roomKey,
           winners: winners,
           closingNumber: closingNum,
+          callCount: calledSnapshot.length,
           calledList: calledSnapshot,
           totalPrize: totalPrize,
           sharePrize: share

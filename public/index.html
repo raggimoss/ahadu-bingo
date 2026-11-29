@@ -45,9 +45,9 @@
     .l3-ball.newest { background: #facc15; color: #000; border-color: #fff; box-shadow: 0 0 6px rgba(250, 204, 21, 0.8); }
     .l3-ball.empty { opacity: 0.35; color: #94a3b8; }
     .call-circle-wrap { flex: 1.45; display: flex; justify-content: center; align-items: center; background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 10px; }
-    .call-circle { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fef08a, #facc15 55%, #ca8a04); border: 2.5px solid #fff; box-shadow: 0 0 12px rgba(250, 204, 21, 0.65); display: flex; flex-direction: column; justify-content: center; align-items: center; color: #000; }
-    .call-circle-label { font-size: 8px; font-weight: 800; opacity: 0.75; line-height: 1; }
-    .current-num { font-size: 17px; font-weight: 900; color: #000; line-height: 1.1; }
+    .call-circle { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fef08a, #facc15 55%, #ca8a04); border: 2.5px solid #fff; box-shadow: 0 0 12px rgba(250, 204, 21, 0.65); display: flex; flex-direction: column; justify-content: center; align-items: center; color: #000; }
+    .call-circle-label { font-size: 8.5px; font-weight: 900; opacity: 0.85; line-height: 1; }
+    .current-num { font-size: 16.5px; font-weight: 900; color: #000; line-height: 1.15; }
     .play-layout { display: flex; gap: 6px; align-items: flex-start; }
     .play-left { flex: 1.05; min-width: 120px; display: flex; flex-direction: column; gap: 6px; }
     .play-right { flex: 1.45; min-width: 0; }
@@ -138,7 +138,7 @@
       </div>
       <div class="call-circle-wrap">
         <div class="call-circle">
-          <span class="call-circle-label">የተጠራ</span>
+          <span class="call-circle-label" id="call-count-label">ጥሪ #0</span>
           <div class="current-num" id="curr-num">--</div>
         </div>
       </div>
@@ -449,6 +449,7 @@
     document.getElementById('play-view').classList.remove('hidden');
     document.getElementById('top-back-btn').classList.remove('hidden');
     document.getElementById('curr-num').innerText = lastCalledList.length ? formatCall(lastCalledList[lastCalledList.length - 1]) : '--';
+    document.getElementById('call-count-label').innerText = 'ጥሪ #' + lastCalledList.length;
     document.getElementById('live-pot').innerText = Math.floor((pot || 0) * 0.8) + ' ብር';
     document.getElementById('live-players').innerText = playersCount || 0;
     renderMasterBoard(lastCalledList);
@@ -533,6 +534,7 @@
       playVoice(d.current);
       lastCalledList = d.called || [];
       document.getElementById('curr-num').innerText = formatCall(d.current);
+      document.getElementById('call-count-label').innerText = 'ጥሪ #' + lastCalledList.length;
       if (d.pot !== undefined) document.getElementById('live-pot').innerText = Math.floor(d.pot * 0.8) + ' ብር';
       if (d.playersCount !== undefined) document.getElementById('live-players').innerText = d.playersCount;
       renderMasterBoard(lastCalledList);
@@ -540,23 +542,25 @@
     }
   });
   socket.on('bingo_not_yet', function(d) {
-    alert('⚠️ ካርቴላ #' + d.cartela + ' አልዘጋም! ጨዋታውን ይቀጥሉ።');
+    const lastStr = d.lastNum ? ' (' + formatCall(d.lastNum) + ')' : '';
+    alert('⚠️ ካርቴላ #' + d.cartela + ' በመጨረሻዋ ቁጥር' + lastStr + ' አልዘጋም! ቢንጎ የሚበላው የመጨረሻዋ የተጠራች ቁጥር ስትዘጋ ብቻ ነው።');
   });
   socket.on('game_over', function(d) {
     myCartelas = []; lastCalledList = []; updateBottomBadges();
     if (currentRoom === String(d.room)) {
       const winners = d.winners || [];
       const isNoWinner = d.noWinner || winners.length === 0;
+      const countTxt = d.callCount ? ' (' + d.callCount + 'ኛ ጥሪ)' : '';
 
       if (isNoWinner) {
         document.getElementById('w-title').innerText = '⏰ ጨዋታው አልቋል (አሸናፊ የለም)';
-        document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber);
+        document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber) + countTxt;
         document.getElementById('w-total-prize').innerText = '0 ብር';
         document.getElementById('w-swipe-hint').classList.add('hidden');
         document.getElementById('w-list').innerHTML = '<div class="winner-box-item" style="text-align:center; color:#cbd5e1; font-size:13px;">75ቱም ቁጥሮች ተጠርተው ማንም አልዘጋም።</div>';
       } else {
         document.getElementById('w-title').innerText = winners.length > 1 ? '🏆 ' + winners.length + ' አሸናፊዎች (እኩል ተካፍለዋል)!' : '🏆 ቢንጎ አሸናፊ!';
-        document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber);
+        document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber) + countTxt;
         document.getElementById('w-total-prize').innerText = d.totalPrize + ' ብር';
         document.getElementById('w-swipe-hint').classList.toggle('hidden', winners.length <= 1);
         
