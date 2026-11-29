@@ -57,19 +57,14 @@ function generateCartela(cardId) {
   return board;
 }
 
-function checkWin(cardId, calledList, roomKey) {
-  const board = generateCartela(cardId);
+function checkPattern(board, calledList, roomKey) {
   function has(val) { return val === 'FREE' || calledList.includes(val); }
-
   if (String(roomKey) === '50') {
     for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        if (!has(board[r][c])) return false;
-      }
+      for (let c = 0; c < 5; c++) { if (!has(board[r][c])) return false; }
     }
     return true;
   }
-
   for (let i = 0; i < 5; i++) {
     if (has(board[i][0]) && has(board[i][1]) && has(board[i][2]) && has(board[i][3]) && has(board[i][4])) return true;
     if (has(board[0][i]) && has(board[1][i]) && has(board[2][i]) && has(board[3][i]) && has(board[4][i])) return true;
@@ -77,8 +72,17 @@ function checkWin(cardId, calledList, roomKey) {
   if (has(board[0][0]) && has(board[1][1]) && has(board[2][2]) && has(board[3][3]) && has(board[4][4])) return true;
   if (has(board[0][4]) && has(board[1][3]) && has(board[2][2]) && has(board[3][1]) && has(board[4][0])) return true;
   if (has(board[0][0]) && has(board[0][4]) && has(board[4][0]) && has(board[4][4])) return true;
-
   return false;
+}
+
+function checkWin(cardId, calledList, roomKey) {
+  if (!calledList || calledList.length === 0) return false;
+  const board = generateCartela(cardId);
+  const wonNow = checkPattern(board, calledList, roomKey);
+  if (!wonNow) return false;
+  const prevList = calledList.slice(0, -1);
+  const wonBefore = checkPattern(board, prevList, roomKey);
+  return !wonBefore;
 }
 const mainMenu = {
   reply_markup: {
@@ -160,7 +164,9 @@ bot.on('message', (msg) => {
 });
 bot.on('callback_query', (query) => {
   const parts = query.data.split('_');
-  const action = parts[0], targetUserId = parts[1], val = parts[2];
+  const action = parts[0];
+  const targetUserId = parts[1];
+  const val = parts[2];
 
   if (action === 'dep') {
     const target = getUser(targetUserId);
@@ -254,7 +260,7 @@ function startBingoGame(r) {
       room.active = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
       clearInterval(interval);
     }
-  }, 4000);
+  }, 4500);
 }
 
 io.on('connection', (socket) => {
