@@ -237,8 +237,8 @@ bot.on('callback_query', (query) => {
 });
 
 const rooms = {
-  '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
-  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
+  '10': { timer: 30, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
+  '20': { timer: 30, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
   '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null }
 };
 
@@ -281,7 +281,7 @@ setInterval(() => {
       room.timer--;
       if (room.timer <= 0) {
         if (Object.keys(room.players).length > 0) startBingoGame(r);
-        else room.timer = 20;
+        else room.timer = 30;
       }
     }
   });
@@ -294,7 +294,6 @@ setInterval(() => {
     '50': { timerText: sunInfo.text, isOpen: sunInfo.isOpen, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
-
 function startBingoGame(r) {
   const room = rooms[r];
   room.active = true;
@@ -320,7 +319,7 @@ function startBingoGame(r) {
     if (room.called.length >= 75) {
       room.active = false;
       room.closing = false;
-      room.timer = 20;
+      room.timer = 30;
       room.taken = [];
       room.players = {};
       room.pot = 0;
@@ -336,7 +335,7 @@ function startBingoGame(r) {
         sharePrize: 0
       });
     }
-  }, 4500);
+  }, 5000);
 }
 
 io.on('connection', (socket) => {
@@ -410,7 +409,7 @@ io.on('connection', (socket) => {
 
         r.active = false;
         r.closing = false;
-        r.timer = 20;
+        r.timer = 30;
         r.taken = [];
         r.players = {};
         r.pot = 0;
