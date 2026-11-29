@@ -108,7 +108,8 @@ const mainMenu = {
   reply_markup: {
     keyboard: [
       [{ text: '🎮 Start (ጨዋታ ጀምር)' }],
-      [{ text: '💰 ገቢ ለማድረግ (Deposit)' }, { text: '💸 ብር ለማውጣት (Withdraw)' }]
+      [{ text: '💰 ገቢ ለማድረግ (Deposit)' }, { text: '💸 ብር ለማውጣት (Withdraw)' }],
+      [{ text: '💳 ቀሪ ሂሳብ (Balance)' }]
     ],
     resize_keyboard: true,
     is_persistent: true
@@ -143,6 +144,9 @@ bot.on('message', (msg) => {
     bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
       reply_markup: { inline_keyboard: [[{ text: '🎱 AHADU BINGOን ክፈት', web_app: { url: personalUrl } }]] }
     });
+  } else if (text === '💳 ቀሪ ሂሳብ (Balance)') {
+    user.step = null;
+    bot.sendMessage(chatId, '💳 የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።', mainMenu);
   } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
     user.step = 'WAIT_DEPOSIT';
     const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
