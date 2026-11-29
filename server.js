@@ -62,23 +62,24 @@ function checkPattern(board, calledList, roomKey) {
   if (String(roomKey) === '50') {
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
-        if (!has(board[r][c])) return false;
+        if (!has(board.at(r).at(c))) return false;
       }
     }
     return true;
   }
 
   for (let r = 0; r < 5; r++) {
-    if (has(board[r]) && has(board[r]) && has(board[r]) && has(board[r]) && has(board[r])) return true;
+    const row = board.at(r);
+    if (has(row.at(0)) && has(row.at(1)) && has(row.at(2)) && has(row.at(3)) && has(row.at(4))) return true;
   }
 
   for (let c = 0; c < 5; c++) {
-    if (has(board[c]) && has(board[c]) && has(board[c]) && has(board[c]) && has(board[c])) return true;
+    if (has(board.at(0).at(c)) && has(board.at(1).at(c)) && has(board.at(2).at(c)) && has(board.at(3).at(c)) && has(board.at(4).at(c))) return true;
   }
 
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
-  if (has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board.at(0).at(0)) && has(board.at(1).at(1)) && has(board.at(2).at(2)) && has(board.at(3).at(3)) && has(board.at(4).at(4))) return true;
+  if (has(board.at(0).at(4)) && has(board.at(1).at(3)) && has(board.at(2).at(2)) && has(board.at(3).at(1)) && has(board.at(4).at(0))) return true;
+  if (has(board.at(0).at(0)) && has(board.at(0).at(4)) && has(board.at(4).at(0)) && has(board.at(4).at(4))) return true;
 
   return false;
 }
@@ -150,7 +151,7 @@ bot.on('message', (msg) => {
     bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
       reply_markup: {
         inline_keyboard: [
-          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }],
+          [{ text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }, { text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '✅ 200 ብር', callback_data: 'dep_' + user.id + '_200' }],
           [{ text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
         ]
       }
@@ -184,10 +185,11 @@ bot.on('message', (msg) => {
   }
 });
 bot.on('callback_query', (query) => {
+  bot.answerCallbackQuery(query.id).catch(() => {});
   const parts = query.data.split('_');
-  const action = parts;
-  const targetUserId = parts;
-  const val = parts;
+  const action = parts.at(0);
+  const targetUserId = parts.at(1);
+  const val = parts.at(2);
 
   if (action === 'wmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
