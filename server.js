@@ -101,12 +101,7 @@ function getWinningPattern(board, calledList, roomKey) {
 function getWinDetails(cardId, calledList, roomKey) {
   if (!calledList || calledList.length === 0) return null;
   const board = generateCartela(cardId);
-  const winLine = getWinningPattern(board, calledList, roomKey);
-  if (!winLine) return null;
-  const prevList = calledList.slice(0, -1);
-  const wonBefore = getWinningPattern(board, prevList, roomKey);
-  if (wonBefore) return null;
-  return winLine;
+  return getWinningPattern(board, calledList, roomKey);
 }
 
 const mainMenu = {
