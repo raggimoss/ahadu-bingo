@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>አሀዱ ቢንጎ</title>
+  <title>JOLLY BINGO</title>
   <script src="https://telegram.org"></script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
@@ -57,11 +57,8 @@
     .m-cell { background: #0f172a; color: #475569; text-align: center; font-size: 10px; font-weight: bold; padding: 4px 0; border-radius: 2.5px; transition: all 0.2s; }
     .m-cell.lit { background: #22c55e; color: #000; font-weight: 900; }
     .m-cell.latest { background: #facc15 !important; color: #000 !important; font-weight: 900; box-shadow: 0 0 6px rgba(250, 204, 21, 0.95); }
-
-    /* ከሚመዘገበው BINGO ሰሌዳ ስር የሚቀመጥ የ Auto-Mark መፍቀጃ ቁልፍ */
     .auto-mark-btn { width: 100%; background: #334155; color: #cbd5e1; border: 1.5px solid #475569; padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; text-align: center; transition: all 0.2s; }
     .auto-mark-btn.on { background: #16a34a; color: #fff; border-color: #4ade80; box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
-
     .boards-wrap { display: flex; flex-direction: column; gap: 6px; }
     .bingo-card { background: #1e293b; border: 1.5px solid #334155; border-radius: 8px; padding: 5px 4px; }
     .card-label { font-size: 10.5px; font-weight: bold; color: #facc15; margin-bottom: 3px; text-align: center; line-height: 1.1; }
@@ -93,7 +90,7 @@
   <div class="header-left">
     <button class="back-btn hidden" id="top-back-btn" onclick="goHome()">← ተመለስ</button>
   </div>
-  <div class="brand">🎱 አሀዱ ቢንጎ</div>
+  <div class="brand">🎱 JOLLY BINGO</div>
   <div class="header-right">
     <div class="balance-badge"><span id="bal">0</span> ብር</div>
   </div>
@@ -101,7 +98,7 @@
 <div class="container">
   <div id="home-view">
     <div class="welcome-banner">
-      <h2 class="welcome-title">🎱 እንኳን ደህና መጡ ወደ አሀዱ ቢንጎ!</h2>
+      <h2 class="welcome-title">🎱 እንኳን ደህና መጡ ወደ JOLLY BINGO!</h2>
       <p class="welcome-sub">መልካም ዕድል! የሚፈልጉትን ጨዋታ ይምረጡ</p>
     </div>
     <div class="room-card" onclick="openRoom('10')">
@@ -151,7 +148,6 @@
         <div class="master-board">
           <div class="mb-grid-75" id="master-bingo-grid"></div>
         </div>
-        <!-- ከ BINGO መመዝገቢያው ስር የሚቀመጥ የ Auto-Mark መፍቀጃ -->
         <button class="auto-mark-btn" id="auto-mark-toggle-btn" onclick="toggleAutoMark()">🤖 Auto: OFF</button>
       </div>
       <div class="play-right">
