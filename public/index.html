@@ -37,20 +37,21 @@
     .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b; padding: 9px 14px; border-top: 2px solid #334155; z-index: 20; font-size: 13px; }
     .mini-badge { background: #facc15; color: #000; padding: 2px 8px; border-radius: 12px; font-weight: 900; font-size: 12px; margin-left: 6px; display: inline-block; }
 
-    .top-game-stats { display: flex; justify-content: space-around; align-items: center; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-size: 13px; }
-    .top-stat-item { display: flex; align-items: center; gap: 5px; }
+    .top-game-stats { display: flex; justify-content: space-between; align-items: center; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-size: 12px; gap: 6px; }
+    .top-stat-item { display: flex; align-items: center; gap: 4px; }
+    .sound-btn { background: #334155; color: #facc15; border: 1px solid #475569; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .sound-btn.muted { background: #7f1d1d; color: #fca5a5; border-color: #ef4444; }
 
     .play-layout { display: flex; gap: 8px; align-items: stretch; }
-    .play-left { flex: 1.1; min-width: 140px; display: flex; flex-direction: column; gap: 6px; }
-    .play-right { flex: 1.4; min-width: 0; }
+    .play-left { flex: 1.15; min-width: 145px; display: flex; flex-direction: column; gap: 6px; }
+    .play-right { flex: 1.35; min-width: 0; }
 
     .call-box { text-align: center; background: #1e293b; border: 1px solid #334155; padding: 8px 4px; border-radius: 10px; }
     .current-num { font-size: 30px; font-weight: 900; color: #facc15; margin: 2px 0; }
     .called-box { flex: 1; background: #1e293b; border: 1px solid #334155; padding: 6px; border-radius: 10px; text-align: center; display: flex; flex-direction: column; }
-    .called-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; align-content: start; }
-    .called-list span { background: #334155; padding: 4px 2px; border-radius: 5px; font-size: 11px; font-weight: bold; color: #38bdf8; text-align: center; }
+    .called-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 6px; align-content: start; }
+    .called-list span { background: #334155; padding: 4px 1px; border-radius: 4px; font-size: 10px; font-weight: bold; color: #38bdf8; text-align: center; }
     .called-list span.latest { background: #facc15; color: #000; }
-    /* ካርቴላው ወደ ታች እንዳይረዝም የተስተካከለ */
     .boards-wrap { display: flex; flex-direction: column; gap: 8px; }
     .bingo-card { background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 5px; }
     .card-label { font-size: 11px; font-weight: bold; color: #facc15; margin-bottom: 4px; text-align: center; }
@@ -104,8 +105,9 @@
   </div>
   <div id="play-view" class="hidden">
     <div class="top-game-stats">
-      <div class="top-stat-item"><span>💰 ደራሽ:</span><b id="live-pot" style="color:#22c55e; font-size:14px;">0 ብር</b></div>
-      <div class="top-stat-item"><span>👥 ተጫዋቾች:</span><b id="live-players" style="color:#38bdf8; font-size:14px;">0</b></div>
+      <div class="top-stat-item"><span>💰 ደራሽ:</span><b id="live-pot" style="color:#22c55e;">0 ብር</b></div>
+      <div class="top-stat-item"><span>👥 ተጫዋቾች:</span><b id="live-players" style="color:#38bdf8;">0</b></div>
+      <button class="sound-btn" id="sound-toggle-btn" onclick="toggleSound()">🔊 ድምጽ</button>
     </div>
     <div class="play-layout">
       <div class="play-left">
@@ -114,7 +116,7 @@
           <div class="current-num" id="curr-num">--</div>
         </div>
         <div class="called-box">
-          <div style="font-size:10px; color:#94a3b8;">ያለፉት 20 ቁጥሮች</div>
+          <div style="font-size:10px; color:#94a3b8;">ያለፉት 40 ቁጥሮች</div>
           <div class="called-list" id="called-nums-list"></div>
         </div>
       </div>
@@ -142,14 +144,28 @@
   const socket = io();
   const uObj = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
   const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
-  let currentRoom = null, myCartelas = [], state = {};
+  let currentRoom = null, myCartelas = [], state = {}, isMuted = false;
 
   const playerAudio = new Audio();
   document.addEventListener('click', function() {
-    if (playerAudio.paused && !playerAudio.src) { playerAudio.play().catch(function() {}); }
+    if (playerAudio.paused && !playerAudio.src && !isMuted) { playerAudio.play().catch(function() {}); }
   }, { once: true });
 
+  function toggleSound() {
+    isMuted = !isMuted;
+    const btn = document.getElementById('sound-toggle-btn');
+    if (isMuted) {
+      playerAudio.pause();
+      btn.innerText = '🔇 ዝም';
+      btn.classList.add('muted');
+    } else {
+      btn.innerText = '🔊 ድምጽ';
+      btn.classList.remove('muted');
+    }
+  }
+
   function playVoice(n) {
+    if (isMuted) return;
     const pad = String(n).padStart(3, '0');
     playerAudio.src = '/sounds/' + n + '.m4a';
     playerAudio.play().catch(function() {
@@ -252,7 +268,8 @@
             cell.innerText = val;
             cell.onclick = function() {
               const isMarked = !cell.classList.contains('marked');
-              card.querySelectorAll('.b-cell[data-num="' + val + '"]').forEach(function(el) {
+              // አንዱ ካርቴላ ላይ ሲነካ ሌላኛው ካርቴላ ላይም ተመሳሳይ ቁጥር ካለ አብሮ እንዲነካ ያደርጋል
+              document.querySelectorAll('#my-boards .b-cell[data-num="' + val + '"]').forEach(function(el) {
                 el.classList.toggle('marked', isMarked);
               });
             };
@@ -275,8 +292,8 @@
       listEl.innerHTML = '';
       return;
     }
-    const last20 = called.slice(-20).reverse();
-    listEl.innerHTML = last20.map(function(n, idx) {
+    const last40 = called.slice(-40).reverse();
+    listEl.innerHTML = last40.map(function(n, idx) {
       return '<span class="' + (idx === 0 ? 'latest' : '') + '">' + formatCall(n) + '</span>';
     }).join('');
   }
