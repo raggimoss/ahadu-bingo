@@ -181,10 +181,13 @@
 
   const audioCache = {};
   let audioPreloaded = false;
+  const goodBingoAudio = new Audio('/sounds/good_bingo.m4a?v=3');
+  goodBingoAudio.preload = 'auto';
 
   function preloadAllVoices() {
     if (audioPreloaded) return;
     audioPreloaded = true;
+    goodBingoAudio.load();
     for (let i = 1; i <= 75; i++) {
       const pad = String(i).padStart(3, '0');
       const a = new Audio('/sounds/Voice%20' + pad + '.m4a?v=2');
@@ -202,6 +205,8 @@
     const btn = document.getElementById('sound-toggle-btn');
     if (isMuted) {
       Object.values(audioCache).forEach(function(a) { a.pause(); a.currentTime = 0; });
+      goodBingoAudio.pause();
+      goodBingoAudio.currentTime = 0;
       btn.innerText = '🔇 ዝም';
       btn.classList.add('muted');
     } else {
@@ -224,21 +229,23 @@
 
   function playGoodBingo() {
     if (isMuted) return;
-    const candidates = [
-      '/sounds/good_bingo.m4a?v=2',
-      '/sounds/good_bingo.mp3?v=2',
-      '/sounds/Good%20bingo.m4a?v=2',
-      '/sounds/good%20bingo.m4a?v=2',
-      '/sounds/Voice%20076.m4a?v=2'
-    ];
-    function tryPlay(idx) {
-      if (idx >= candidates.length) return;
-      const a = new Audio(candidates[idx]);
-      a.play().catch(function() {
-        tryPlay(idx + 1);
-      });
-    }
-    tryPlay(0);
+    Object.values(audioCache).forEach(function(a) { a.pause(); a.currentTime = 0; });
+    goodBingoAudio.currentTime = 0;
+    goodBingoAudio.play().catch(function() {
+      const candidates = [
+        '/sounds/good_bingo.mp3?v=3',
+        '/sounds/Good%20Bingo.m4a?v=3',
+        '/sounds/Good%20bingo.m4a?v=3',
+        '/sounds/good%20bingo.m4a?v=3',
+        '/sounds/Voice%20076.m4a?v=3'
+      ];
+      function tryPlay(idx) {
+        if (idx >= candidates.length) return;
+        const a = new Audio(candidates[idx]);
+        a.play().catch(function() { tryPlay(idx + 1); });
+      }
+      tryPlay(0);
+    });
   }
 
   function formatCall(n) {
