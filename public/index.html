@@ -33,6 +33,7 @@
     .mb-head { text-align: center; font-weight: 900; font-size: 10px; padding: 2px 0; border-radius: 3px; color: #000; }
     .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b; padding: 7px 12px; border-top: 1px solid #334155; z-index: 20; font-size: 12px; }
     .mini-badge { background: #facc15; color: #000; padding: 2px 8px; border-radius: 12px; font-weight: 900; font-size: 11px; margin-left: 6px; display: inline-block; }
+    .floating-play-btn { position: fixed; bottom: 44px; right: 14px; background: #22c55e; color: #000; border: 2px solid #fff; padding: 10px 18px; border-radius: 30px; font-size: 14px; font-weight: 900; box-shadow: 0 4px 15px rgba(34, 197, 94, 0.7); cursor: pointer; z-index: 30; }
     .top-game-stats { display: flex; justify-content: space-between; align-items: center; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 5px 7px; margin-bottom: 6px; font-size: 10.5px; gap: 3px; }
     .top-stat-item { display: flex; align-items: center; gap: 2px; }
     .sound-btn { background: #334155; color: #facc15; border: 1px solid #475569; padding: 3px 7px; border-radius: 7px; font-size: 10.5px; font-weight: bold; cursor: pointer; }
@@ -93,7 +94,7 @@
   </div>
   <div class="brand">🎱 AHADU BINGO</div>
   <div class="header-right">
-    <div class="balance-badge"><span id="bal">0</span> ብር</div>
+    <div class="balance-badge"><span id="bal">10</span> ብር</div>
   </div>
 </div>
 <div class="container">
@@ -104,15 +105,15 @@
     </div>
     <div class="room-card" onclick="openRoom('10')">
       <div class="room-top"><span class="room-title">10 ብር ጨዋታ</span><span class="room-timer" id="timer-10">30 ሰከንድ</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-10">0</b></span><span>ደራሽ (80%): <b id="pot-10">0</b> ብር</span></div>
+      <div class="room-info"><span>ተጫዋቾች: <b id="players-10">0</b></span><span>ደራሽ: <b id="pot-10">0</b> ብር</span></div>
     </div>
     <div class="room-card" onclick="openRoom('20')">
       <div class="room-top"><span class="room-title">20 ብር ጨዋታ</span><span class="room-timer" id="timer-20">30 ሰከንድ</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ (80%): <b id="pot-20">0</b> ብር</span></div>
+      <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ: <b id="pot-20">0</b> ብር</span></div>
     </div>
     <div class="room-card" onclick="openRoom('50')">
-      <div class="room-top"><span class="room-title">50 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-50">🔒 እሁድ 10:00</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-50">0</b></span><span>ደራሽ (80%): <b id="pot-50">0</b> ብር</span></div>
+      <div class="room-top"><span class="room-title">50 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-50">🟢 እሁድ 10:00</span></div>
+      <div class="room-info"><span>ተጫዋቾች: <b id="players-50">0</b></span><span>ደራሽ: <b id="pot-50">0</b> ብር</span></div>
     </div>
   </div>
   <div id="select-view" class="hidden">
@@ -122,7 +123,7 @@
     </div>
     <div class="select-live-bar">
       <span>👥 ተጫዋቾች: <b id="select-players" style="color:#38bdf8;">0</b></span>
-      <span>💰 ደራሽ (80%): <b id="select-pot" style="color:#22c55e;">0</b> ብር</span>
+      <span>💰 ደራሽ: <b id="select-pot" style="color:#22c55e;">0</b> ብር</span>
     </div>
     <div class="grid-400" id="cartela-grid"></div>
   </div>
@@ -163,13 +164,14 @@
   <div class="winner-card">
     <h2 style="color:#facc15; margin-top:0; margin-bottom:8px; font-size:18px;" id="w-title">🏆 ቢንጎ አሸናፊ!</h2>
     <div class="winner-row"><span>የዘጋበት ቁጥር:</span><b id="w-closing-num" style="color:#facc15;">--</b></div>
-    <div class="winner-row"><span>ጠቅላላ ደራሽ (80%):</span><b id="w-total-prize" style="color:#22c55e;">0 ብር</b></div>
+    <div class="winner-row"><span>ጠቅላላ ደራሽ:</span><b id="w-total-prize" style="color:#22c55e;">0 ብር</b></div>
     <div class="swipe-hint hidden" id="w-swipe-hint">👉 ሌሎች አሸናፊዎችን ለማየት ወደ ጎን ይሳቡ</div>
     <div class="winner-slider" id="w-list"></div>
     <div id="w-auto-close-msg" style="font-size:11px; color:#94a3b8; margin-top:6px;">⏳ በ 5 ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...</div>
     <button class="close-modal-btn" onclick="closeWinnerModal()">እሺ</button>
   </div>
 </div>
+<button class="floating-play-btn hidden" id="floating-play-btn" onclick="quickPlayClick()">▶️ Play</button>
 <div class="bottom-bar">የያዙት ካርቴላ: <span id="selected-badges">ምንም</span></div>
 <script>
   const tg = window.Telegram ? window.Telegram.WebApp : null;
@@ -511,27 +513,44 @@
   function openRoom(amt) {
     preloadAllVoices();
     const rKey = String(amt);
-    if (rKey === '50' && state['50'] && !state['50'].active && !state['50'].isOpen) {
-      return alert('🔒 የ50 ብር ልዩ ጨዋታ ተቆልፏል!\nካርቴላ መቁረጥ የሚቻለው እሁድ ከጠዋቱ 12:00 ሰዓት እስከ ቀኑ 10:00 ሰዓት ብቻ ነው።');
-    }
     currentRoom = rKey;
     const info = state[currentRoom];
     document.getElementById('home-view').classList.add('hidden');
     document.getElementById('play-view').classList.add('hidden');
     document.getElementById('top-back-btn').classList.remove('hidden');
-    if (info && info.active) { showPlay(info.called || [], info.pot || 0, info.playersCount || 0); return; }
+    if (info && info.active) {
+      document.getElementById('floating-play-btn').classList.add('hidden');
+      showPlay(info.called || [], info.pot || 0, info.playersCount || 0);
+      return;
+    }
     document.getElementById('select-view').classList.remove('hidden');
+    document.getElementById('floating-play-btn').classList.remove('hidden');
     document.getElementById('room-header').innerText = amt + ' ብር ካርቴላ (ከፍተኛ 2)';
     if (info) {
       if (info.timer !== undefined) document.getElementById('room-countdown').innerText = info.timer + ' ሰከንድ';
+      else if (info.timerText) document.getElementById('room-countdown').innerText = info.timerText;
       document.getElementById('select-players').innerText = info.playersCount || 0;
       document.getElementById('select-pot').innerText = Math.floor((info.pot || 0) * 0.8);
     }
     renderGrid(info ? info.taken : []);
   }
+
+  function quickPlayClick() {
+    if (!currentRoom) return;
+    const info = state[currentRoom];
+    if (info && info.active) {
+      showPlay(info.called || [], info.pot || 0, info.playersCount || 0);
+    } else if (myCartelas.length > 0) {
+      const waitTxt = (info && info.timer !== undefined) ? info.timer + ' ሰከንድ' : (info && info.timerText ? info.timerText : 'ጥቂት ጊዜ');
+      alert('✅ ካርቴላዎ ተመዝግቧል! ጨዋታው በ ' + waitTxt + ' ውስጥ ይጀምራል።');
+    } else {
+      alert('⚠️ እባክዎ መጀመሪያ ቢያንስ 1 ካርቴላ ይምረጡ!');
+    }
+  }
   function showPlay(called, pot, playersCount) {
     lastCalledList = called || [];
     document.getElementById('select-view').classList.add('hidden');
+    document.getElementById('floating-play-btn').classList.add('hidden');
     document.getElementById('play-view').classList.remove('hidden');
     document.getElementById('top-back-btn').classList.remove('hidden');
     document.getElementById('curr-num').innerText = lastCalledList.length ? formatCall(lastCalledList[lastCalledList.length - 1]) : '--';
@@ -553,6 +572,7 @@
     document.getElementById('select-view').classList.add('hidden');
     document.getElementById('play-view').classList.add('hidden');
     document.getElementById('top-back-btn').classList.add('hidden');
+    document.getElementById('floating-play-btn').classList.add('hidden');
   }
 
   function updateBottomBadges() {
@@ -574,6 +594,9 @@
         preloadAllVoices();
         if (isT) return alert('ይህ ካርቴላ ተይዟል!');
         if (mine) {
+          if (String(currentRoom) === '50') {
+            return alert('⚠️ በ50 ብር የእሁድ ልዩ ጨዋታ የያዙትን ካርቴላ መመለስ አይቻልም!');
+          }
           socket.emit('unpick_cartela', { userId: userId, room: currentRoom, cartela: i });
           return;
         }
