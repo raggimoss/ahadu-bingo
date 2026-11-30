@@ -14,6 +14,16 @@ const ADMIN_ID = process.env.ADMIN_ID;
 const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 
+if (WEBAPP_URL.startsWith('https://')) {
+  bot.setChatMenuButton({
+    menu_button: {
+      type: 'web_app',
+      text: '▶️ Play',
+      web_app: { url: WEBAPP_URL }
+    }
+  }).catch(() => {});
+}
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
@@ -23,7 +33,7 @@ let adminPendingDepositUserId = null;
 function getUser(id, name, username) {
   const key = String(id);
   if (!users[key]) {
-    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0, withdrawMethod: '', depositMethod: '' };
+    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 10, step: null, withdrawAmount: 0, withdrawMethod: '', depositMethod: '' };
   } else {
     if (name && name !== 'ተጫዋች') users[key].name = name;
     if (username) users[key].username = username;
@@ -128,7 +138,18 @@ const mainMenu = {
 
 bot.onText(/\/start/, (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
-  bot.sendMessage(msg.chat.id, 'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
+  const personalUrl = WEBAPP_URL + (WEBAPP_URL.includes('?') ? '&' : '?') + 'uid=' + user.id;
+  if (personalUrl.startsWith('https://')) {
+    bot.setChatMenuButton({
+      chat_id: msg.chat.id,
+      menu_button: { type: 'web_app', text: '▶️ Play', web_app: { url: personalUrl } }
+    }).catch(() => {});
+  }
+  bot.sendMessage(
+    msg.chat.id,
+    'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n🎁 የእንኳን ደህና መጡ 10 ብር ቦነስ ተሰጥቶዎታል!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር\n\nጨዋታውን ለመጀመር ከታች ያለውን ▶️ Play ይጫኑ፦',
+    mainMenu
+  );
 });
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
@@ -151,8 +172,8 @@ bot.on('message', (msg) => {
 
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
     const personalUrl = WEBAPP_URL + (WEBAPP_URL.includes('?') ? '&' : '?') + 'uid=' + user.id;
-    bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
-      reply_markup: { inline_keyboard: [[{ text: '🎱 AHADU BINGOን ክፈት', web_app: { url: personalUrl } }]] }
+    bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nወደ ጨዋታው ለመግባት ከታች ያለውን ይጫኑ፦', {
+      reply_markup: { inline_keyboard: [[{ text: '▶️ Play (ጨዋታውን ክፈት)', web_app: { url: personalUrl } }]] }
     });
   } else if (text === '💳 ቀሪ ሂሳብ (Balance)') {
     user.step = null;
@@ -169,8 +190,15 @@ bot.on('message', (msg) => {
     });
   } else if (text === '💸 ብር ለማውጣት (Withdraw)') {
     if (user.balance < 30) return bot.sendMessage(chatId, '⚠️ ዝቅተኛው የወጪ መጠን 30 ብር ነው። ከ30 ብር በታች ማውጣት አይቻልም!\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
-    user.step = 'WAIT_WITHDRAW_AMOUNT';
-    bot.sendMessage(chatId, 'ማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ዝቅተኛው 30 ብር / ያለዎት ሂሳብ: ' + user.balance + ' ብር)፦');
+    user.step = null;
+    bot.sendMessage(chatId, '💸 ብር ማውጣት የሚፈልጉት በየትኛው ነው? ይምረጡ፦', {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'wmethod_telebirr' }],
+          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'wmethod_cbe' }]
+        ]
+      }
+    });
   } else if (user.step === 'WAIT_DEPOSIT') {
     user.step = null;
     const uname = user.username ? ' (@' + user.username + ')' : '';
@@ -188,15 +216,12 @@ bot.on('message', (msg) => {
     const amount = parseFloat(text);
     if (isNaN(amount) || amount < 30 || amount > user.balance) return bot.sendMessage(chatId, '⚠️ ከ30 ብር በታች ማውጣት አይቻልም! እባክዎ ከ30 እስከ ' + user.balance + ' ብር ያለ ትክክለኛ መጠን ያስገቡ፦');
     user.withdrawAmount = amount;
-    user.step = 'WAIT_WITHDRAW_METHOD';
-    bot.sendMessage(chatId, 'ብሩ በየትኛው እንዲላክልዎ ይፈልጋሉ? ይምረጡ፦', {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'wmethod_telebirr' }],
-          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'wmethod_cbe' }]
-        ]
-      }
-    });
+    user.step = 'WAIT_WITHDRAW_ACCOUNT';
+    if (user.withdrawMethod === 'CBE') {
+      bot.sendMessage(chatId, '🏦 የንግድ ባንክ (CBE) አካውንት ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦');
+    } else {
+      bot.sendMessage(chatId, '📱 ብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦');
+    }
   } else if (user.step === 'WAIT_WITHDRAW_ACCOUNT') {
     if (user.balance < user.withdrawAmount) {
       user.step = null;
@@ -249,14 +274,17 @@ bot.on('callback_query', (query) => {
     }
   } else if (action === 'wmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
+    if (u.balance < 30) {
+      u.step = null;
+      return bot.editMessageText('⚠️ ዝቅተኛው የወጪ መጠን 30 ብር ነው።\nቀሪ ሂሳብዎ: ' + u.balance + ' ብር', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+    }
+    u.step = 'WAIT_WITHDRAW_AMOUNT';
     if (targetUserId === 'telebirr') {
       u.withdrawMethod = 'Telebirr';
-      u.step = 'WAIT_WITHDRAW_ACCOUNT';
-      bot.editMessageText('📱 በቴሌብር ተመርጧል።\n\nብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      bot.editMessageText('📱 በቴሌብር (Telebirr) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     } else if (targetUserId === 'cbe') {
       u.withdrawMethod = 'CBE';
-      u.step = 'WAIT_WITHDRAW_ACCOUNT';
-      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nየንግድ ባንክ (CBE) አካውንት ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     }
   } else if (action === 'dep') {
     const target = getUser(targetUserId);
