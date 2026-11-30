@@ -126,46 +126,51 @@
     </div>
     <div class="grid-400" id="cartela-grid"></div>
   </div>
-<body>
-<div class="header">
-  <div class="header-left">
-    <button class="back-btn hidden" id="top-back-btn" onclick="goHome()">← ተመለስ</button>
-  </div>
-  <div class="brand">🎱 AHADU BINGO</div>
-  <div class="header-right">
-    <div class="balance-badge"><span id="bal">0</span> ብር</div>
+  <div id="play-view" class="hidden">
+    <div class="top-game-stats">
+      <div class="top-stat-item"><span>💰 ደራሽ:</span><b id="live-pot" style="color:#22c55e;">0 ብር</b></div>
+      <div class="top-stat-item"><span>👥 ሰው:</span><b id="live-players" style="color:#38bdf8;">0</b></div>
+      <div class="top-stat-item"><span>🔢 ጥሪ:</span><b id="top-call-count" style="color:#facc15;">0/75</b></div>
+      <button class="sound-btn" id="sound-toggle-btn" onclick="toggleSound()">🔊 ድምጽ</button>
+    </div>
+    <div class="play-top-calls">
+      <div class="last3-box">
+        <span class="last3-title">የመጨረሻ 3</span>
+        <div class="last3-balls" id="last3-balls-wrap"></div>
+      </div>
+      <div class="call-circle-wrap">
+        <div class="call-circle">
+          <span class="call-circle-label" id="call-count-label">ጥሪ #0</span>
+          <div class="current-num" id="curr-num">--</div>
+        </div>
+      </div>
+    </div>
+    <div class="play-layout">
+      <div class="play-left">
+        <div class="master-board">
+          <div class="mb-grid-75" id="master-bingo-grid"></div>
+        </div>
+        <button class="auto-mark-btn" id="auto-mark-toggle-btn" onclick="toggleAutoMark()">🤖 Auto: OFF</button>
+      </div>
+      <div class="play-right">
+        <div class="boards-wrap" id="my-boards"></div>
+        <div class="spectate-note hidden" id="spectate-note">👀 ጨዋታውን በቀጥታ እየተመለከቱ ነው</div>
+      </div>
+    </div>
   </div>
 </div>
-<div class="container">
-  <div id="home-view">
-    <div class="welcome-banner">
-      <h2 class="welcome-title">🎱 እንኳን ደህና መጡ ወደ AHADU BINGO!</h2>
-      <p class="welcome-sub">መልካም ዕድል! የሚፈልጉትን ጨዋታ ይምረጡ</p>
-    </div>
-    <div class="room-card" onclick="openRoom('10')">
-      <div class="room-top"><span class="room-title">10 ብር ጨዋታ</span><span class="room-timer" id="timer-10">30 ሰከንድ</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-10">0</b></span><span>ደራሽ (80%): <b id="pot-10">0</b> ብር</span></div>
-    </div>
-    <div class="room-card" onclick="openRoom('20')">
-      <div class="room-top"><span class="room-title">20 ብር ጨዋታ</span><span class="room-timer" id="timer-20">30 ሰከንድ</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-20">0</b></span><span>ደራሽ (80%): <b id="pot-20">0</b> ብር</span></div>
-    </div>
-    <div class="room-card" onclick="openRoom('50')">
-      <div class="room-top"><span class="room-title">50 ብር (የእሁድ ልዩ)</span><span class="room-timer" id="timer-50">🔒 እሁድ 10:00</span></div>
-      <div class="room-info"><span>ተጫዋቾች: <b id="players-50">0</b></span><span>ደራሽ (80%): <b id="pot-50">0</b> ብር</span></div>
-    </div>
+<div class="modal-overlay hidden" id="winner-modal">
+  <div class="winner-card">
+    <h2 style="color:#facc15; margin-top:0; margin-bottom:8px; font-size:18px;" id="w-title">🏆 ቢንጎ አሸናፊ!</h2>
+    <div class="winner-row"><span>የዘጋበት ቁጥር:</span><b id="w-closing-num" style="color:#facc15;">--</b></div>
+    <div class="winner-row"><span>ጠቅላላ ደራሽ (80%):</span><b id="w-total-prize" style="color:#22c55e;">0 ብር</b></div>
+    <div class="swipe-hint hidden" id="w-swipe-hint">👉 ሌሎች አሸናፊዎችን ለማየት ወደ ጎን ይሳቡ</div>
+    <div class="winner-slider" id="w-list"></div>
+    <div id="w-auto-close-msg" style="font-size:11px; color:#94a3b8; margin-top:6px;">⏳ በ 5 ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...</div>
+    <button class="close-modal-btn" onclick="closeWinnerModal()">እሺ</button>
   </div>
-  <div id="select-view" class="hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h4 style="margin:0;" id="room-header">ካርቴላ ይምረጡ (ከፍተኛ 2)</h4>
-      <span class="room-timer" id="room-countdown">30s</span>
-    </div>
-    <div class="select-live-bar">
-      <span>👥 ተጫዋቾች: <b id="select-players" style="color:#38bdf8;">0</b></span>
-      <span>💰 ደራሽ (80%): <b id="select-pot" style="color:#22c55e;">0</b> ብር</span>
-    </div>
-    <div class="grid-400" id="cartela-grid"></div>
-  </div>
+</div>
+<div class="bottom-bar">የያዙት ካርቴላ: <span id="selected-badges">ምንም</span></div>
 <script>
   const tg = window.Telegram ? window.Telegram.WebApp : null;
   if (tg) tg.expand();
@@ -336,6 +341,7 @@
       if (list.includes(num)) el.classList.add('marked');
     });
   }
+
   function renderMyBoards(calledList) {
     const wrap = document.getElementById('my-boards');
     wrap.innerHTML = '';
@@ -384,7 +390,6 @@
       wrap.appendChild(card);
     });
   }
-
   function buildWinningCardHtml(cardId, winLine, calledList) {
     const board = generateCartela(cardId);
     const winSet = winLine || [];
@@ -425,6 +430,7 @@
     }
     wrap.innerHTML = html;
   }
+
   function renderMasterBoard(called) {
     renderLast3Balls(called);
     const grid = document.getElementById('master-bingo-grid');
