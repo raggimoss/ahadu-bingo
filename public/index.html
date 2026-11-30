@@ -69,7 +69,7 @@
     .b-cell.marked { background: #22c55e; color: #000; border-color: #22c55e; }
     .b-cell.free { background: #facc15; color: #000; font-size: 7.5px; }
     .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 6.5px 4px; font-size: 11.5px; font-weight: 900; border-radius: 6px; margin-top: 5px; cursor: pointer; transition: background 0.25s, color 0.25s; }
-    .card-bingo-btn.missed-alert { background: #ef4444 !important; color: #fff !important; box-shadow: 0 0 10px rgba(239, 68, 68, 0.9); }
+    .card-bingo-btn.missed-alert { background: #ef4444 !important; color: #fff !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.95); }
     .spectate-note { background: #334155; color: #facc15; padding: 10px; border-radius: 8px; text-align: center; font-size: 12px; }
     .hidden { display: none !important; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; justify-content: center; align-items: center; z-index: 100; padding: 12px; }
@@ -181,13 +181,10 @@
 
   const audioCache = {};
   let audioPreloaded = false;
-  const goodBingoAudio = new Audio('/sounds/good_bingo.m4a?v=1');
-  goodBingoAudio.preload = 'auto';
 
   function preloadAllVoices() {
     if (audioPreloaded) return;
     audioPreloaded = true;
-    goodBingoAudio.load();
     for (let i = 1; i <= 75; i++) {
       const pad = String(i).padStart(3, '0');
       const a = new Audio('/sounds/Voice%20' + pad + '.m4a?v=2');
@@ -205,8 +202,6 @@
     const btn = document.getElementById('sound-toggle-btn');
     if (isMuted) {
       Object.values(audioCache).forEach(function(a) { a.pause(); a.currentTime = 0; });
-      goodBingoAudio.pause();
-      goodBingoAudio.currentTime = 0;
       btn.innerText = '🔇 ዝም';
       btn.classList.add('muted');
     } else {
@@ -229,11 +224,21 @@
 
   function playGoodBingo() {
     if (isMuted) return;
-    goodBingoAudio.currentTime = 0;
-    goodBingoAudio.play().catch(function() {
-      const mp3Fallback = new Audio('/sounds/good_bingo.mp3?v=1');
-      mp3Fallback.play().catch(function() {});
-    });
+    const candidates = [
+      '/sounds/good_bingo.m4a?v=2',
+      '/sounds/good_bingo.mp3?v=2',
+      '/sounds/Good%20bingo.m4a?v=2',
+      '/sounds/good%20bingo.m4a?v=2',
+      '/sounds/Voice%20076.m4a?v=2'
+    ];
+    function tryPlay(idx) {
+      if (idx >= candidates.length) return;
+      const a = new Audio(candidates[idx]);
+      a.play().catch(function() {
+        tryPlay(idx + 1);
+      });
+    }
+    tryPlay(0);
   }
 
   function formatCall(n) {
@@ -284,22 +289,30 @@
     Array.of(6, 8, 16, 18)
   ];
 
-  function didCardWinOnPrevCall(cardId, calledList) {
-    if (!calledList || calledList.length < 2) return false;
+  function canCardWinRightNow(cardId, calledList) {
+    if (!calledList || calledList.length === 0) return false;
+    const lastNum = Number(calledList.at(-1));
     const prevList = calledList.slice(0, -1);
-    const prevLast = Number(prevList.at(-1));
     const board = generateCartela(cardId);
     const flat = [];
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) flat.push(board.at(r).at(c));
     }
+    function isComplete(line, list) {
+      return line.every(function(idx) {
+        const v = flat.at(idx);
+        return v === 'FREE' || list.includes(Number(v));
+      });
+    }
     if (String(currentRoom) === '50') {
-      return flat.every(function(v) { return v === 'FREE' || prevList.includes(Number(v)); });
+      const allIdx = [];
+      for (let i = 0; i < 25; i++) allIdx.push(i);
+      return isComplete(allIdx, calledList) && !isComplete(allIdx, prevList);
     }
     for (let i = 0; i < WIN_LINES_CLIENT.length; i++) {
       const line = WIN_LINES_CLIENT[i];
-      if (!line.some(function(idx) { return Number(flat.at(idx)) === prevLast; })) continue;
-      if (line.every(function(idx) { const v = flat.at(idx); return v === 'FREE' || prevList.includes(Number(v)); })) return true;
+      if (!line.some(function(idx) { return Number(flat.at(idx)) === lastNum; })) continue;
+      if (isComplete(line, calledList) && !isComplete(line, prevList)) return true;
     }
     return false;
   }
@@ -308,12 +321,8 @@
     myCartelas.forEach(function(cid) {
       const btn = document.getElementById('bingo-btn-' + cid);
       if (!btn) return;
-      if (didCardWinOnPrevCall(cid, calledList)) {
+      if (canCardWinRightNow(cid, calledList)) {
         btn.classList.add('missed-alert');
-        setTimeout(function() {
-          const b = document.getElementById('bingo-btn-' + cid);
-          if (b) b.classList.remove('missed-alert');
-        }, 4500);
       } else {
         btn.classList.remove('missed-alert');
       }
@@ -525,6 +534,7 @@
     document.getElementById('live-players').innerText = playersCount || 0;
     renderMasterBoard(lastCalledList);
     renderMyBoards(lastCalledList);
+    checkMissedBingoButtons(lastCalledList);
     const hasCards = myCartelas.length > 0;
     document.getElementById('spectate-note').classList.toggle('hidden', hasCards);
     document.getElementById('auto-mark-toggle-btn').classList.toggle('hidden', !hasCards);
