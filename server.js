@@ -69,7 +69,8 @@ const ALL_WIN_LINES = [
   Array.of(4, 9, 14, 19, 24),
   Array.of(0, 6, 12, 18, 24),
   Array.of(4, 8, 12, 16, 20),
-  Array.of(0, 4, 20, 24)
+  Array.of(0, 4, 20, 24),
+  Array.of(6, 8, 16, 18)
 ];
 
 function getWinDetails(cardId, calledList, roomKey) {
