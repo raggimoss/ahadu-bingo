@@ -95,6 +95,7 @@ function getWinningPattern(board, calledList, roomKey) {
   if (has(4) && has(8) && has(12) && has(16) && has(20)) return Array.of(4, 8, 12, 16, 20);
 
   if (has(0) && has(4) && has(20) && has(24)) return Array.of(0, 4, 20, 24);
+  if (has(6) && has(8) && has(16) && has(18)) return Array.of(6, 8, 16, 18);
 
   return null;
 }
