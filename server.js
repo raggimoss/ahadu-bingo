@@ -57,7 +57,7 @@ function generateCartela(cardId, roomKey) {
   return board;
 }
 
-function getWinningPattern(board, calledList, roomKey) {
+function getAllWinningPatterns(board, calledList, roomKey) {
   const flat = [];
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
@@ -73,38 +73,37 @@ function getWinningPattern(board, calledList, roomKey) {
   if (String(roomKey) === '50') {
     const allIdx = [];
     for (let i = 0; i < 25; i++) {
-      if (!has(i)) return null;
+      if (!has(i)) return Array.of();
       allIdx.push(i);
     }
-    return allIdx;
+    return Array.of(allIdx);
   }
 
-  if (has(0) && has(1) && has(2) && has(3) && has(4)) return Array.of(0, 1, 2, 3, 4);
-  if (has(5) && has(6) && has(7) && has(8) && has(9)) return Array.of(5, 6, 7, 8, 9);
-  if (has(10) && has(11) && has(12) && has(13) && has(14)) return Array.of(10, 11, 12, 13, 14);
-  if (has(15) && has(16) && has(17) && has(18) && has(19)) return Array.of(15, 16, 17, 18, 19);
-  if (has(20) && has(21) && has(22) && has(23) && has(24)) return Array.of(20, 21, 22, 23, 24);
+  const lines = Array.of(
+    Array.of(0, 1, 2, 3, 4),
+    Array.of(5, 6, 7, 8, 9),
+    Array.of(10, 11, 12, 13, 14),
+    Array.of(15, 16, 17, 18, 19),
+    Array.of(20, 21, 22, 23, 24),
+    Array.of(0, 5, 10, 15, 20),
+    Array.of(1, 6, 11, 16, 21),
+    Array.of(2, 7, 12, 17, 22),
+    Array.of(3, 8, 13, 18, 23),
+    Array.of(4, 9, 14, 19, 24),
+    Array.of(0, 6, 12, 18, 24),
+    Array.of(4, 8, 12, 16, 20),
+    Array.of(0, 4, 20, 24),
+    Array.of(6, 8, 16, 18)
+  );
 
-  if (has(0) && has(5) && has(10) && has(15) && has(20)) return Array.of(0, 5, 10, 15, 20);
-  if (has(1) && has(6) && has(11) && has(16) && has(21)) return Array.of(1, 6, 11, 16, 21);
-  if (has(2) && has(7) && has(12) && has(17) && has(22)) return Array.of(2, 7, 12, 17, 22);
-  if (has(3) && has(8) && has(13) && has(18) && has(23)) return Array.of(3, 8, 13, 18, 23);
-  if (has(4) && has(9) && has(14) && has(19) && has(24)) return Array.of(4, 9, 14, 19, 24);
-
-  if (has(0) && has(6) && has(12) && has(18) && has(24)) return Array.of(0, 6, 12, 18, 24);
-  if (has(4) && has(8) && has(12) && has(16) && has(20)) return Array.of(4, 8, 12, 16, 20);
-
-  if (has(0) && has(4) && has(20) && has(24)) return Array.of(0, 4, 20, 24);
-  if (has(6) && has(8) && has(16) && has(18)) return Array.of(6, 8, 16, 18);
-
-  return null;
+  return lines.filter((line) => line.every((idx) => has(idx)));
 }
 
 function getWinDetails(cardId, calledList, roomKey, markedNums) {
   if (!calledList || calledList.length === 0) return null;
   const board = generateCartela(cardId, roomKey);
-  const winLine = getWinningPattern(board, calledList, roomKey);
-  if (!winLine) return null;
+  const allWinLines = getAllWinningPatterns(board, calledList, roomKey);
+  if (allWinLines.length === 0) return null;
 
   const flat = [];
   for (let r = 0; r < 5; r++) {
@@ -114,17 +113,20 @@ function getWinDetails(cardId, calledList, roomKey, markedNums) {
   }
 
   const lastNum = Number(calledList.at(-1));
-  const lastNumInWinLine = winLine.some((idx) => Number(flat.at(idx)) === lastNum);
-  if (!lastNumInWinLine) return null;
-
   const marked = Array.isArray(markedNums) ? markedNums.map(Number) : [];
-  const allMarked = winLine.every((idx) => {
-    const val = flat.at(idx);
-    return val === 'FREE' || marked.includes(Number(val));
-  });
-  if (!allMarked) return null;
 
-  return winLine;
+  for (const line of allWinLines) {
+    const hasLastNum = line.some((idx) => Number(flat.at(idx)) === lastNum);
+    if (!hasLastNum) continue;
+
+    const allMarked = line.every((idx) => {
+      const val = flat.at(idx);
+      return val === 'FREE' || marked.includes(Number(val));
+    });
+    if (allMarked) return line;
+  }
+
+  return null;
 }
 const mainMenu = {
   reply_markup: {
