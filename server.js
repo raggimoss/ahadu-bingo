@@ -42,8 +42,20 @@ function parseAndVerifyReceipt(smsText) {
     return { valid: false, reason: '⚠️ የላኩት ደረሰኝ በአካውንታችን ስም ወይም ቁጥር የተላከ አይደለም! እባክዎ ትክክለኛውን የደረሰኝ SMS ይላኩ።' };
   }
 
-  const txMatch = clean.match(/\b(FT[A-Z0-9]{6,}|[A-Z0-9]{10,16})\b/);
-  const txId = txMatch ? txMatch.at(0).toUpperCase() : null;
+  let txId = null;
+  const ftMatch = clean.match(/FT[A-Z0-9]{6,20}/i);
+  if (ftMatch) {
+    txId = ftMatch.at(0).toUpperCase();
+  } else {
+    const refMatch = clean.match(/(?:Ref|ID|Transaction|Receipt|ቁጥር|መለያ)[^A-Z0-9]{0,5}([A-Z0-9]{8,20})/i);
+    if (refMatch) {
+      txId = refMatch.at(1).toUpperCase();
+    } else {
+      const allCodes = clean.match(/[A-Z0-9]{9,20}/gi) || [];
+      const filtered = allCodes.filter((code) => !code.includes('7136') && !code.includes('946150'));
+      if (filtered.length > 0) txId = filtered.at(0).toUpperCase();
+    }
+  }
 
   if (!txId) {
     return { valid: false, reason: '⚠️ የደረሰኝ ቁጥር (Transaction ID) አልተገኘም! እባክዎ ሙሉውን የባንክ/ቴሌብር SMS ኮፒ አድርገው ይላኩ።' };
@@ -53,9 +65,9 @@ function parseAndVerifyReceipt(smsText) {
     return { valid: false, reason: '⚠️ ይህ ደረሰኝ (ቁጥር: ' + txId + ') ቀድሞ ጥቅም ላይ ውሏል! አዲስ ደረሰኝ ይላኩ።' };
   }
 
-  const amtMatch = clean.match(/(?:ETB|Birr|ብር)\s*([0-9]+(?:\.[0-9]+)?)|([0-9]+(?:\.[0-9]+)?)\s*(?:ETB|Birr|ብር)/i);
+  const amtMatch = clean.match(/(?:ETB|Birr|ብር)\s*([0-9,]+(?:\.[0-9]+)?)|([0-9,]+(?:\.[0-9]+)?)\s*(?:ETB|Birr|ብር)/i);
   const rawAmt = amtMatch ? (amtMatch.at(1) || amtMatch.at(2)) : null;
-  const amount = rawAmt ? Math.floor(parseFloat(rawAmt)) : 0;
+  const amount = rawAmt ? Math.floor(parseFloat(rawAmt.replace(/,/g, ''))) : 0;
 
   return { valid: true, txId: txId, amount: amount };
 }
