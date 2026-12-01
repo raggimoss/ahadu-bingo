@@ -54,22 +54,22 @@
     .master-board { background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 9px; }
     .mb-grid-75 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
     .m-head { text-align: center; font-weight: 900; font-size: 10.5px; padding: 2.5px 0; border-radius: 3px; color: #000; margin-bottom: 1.5px; }
-    .m-cell { background: #0f172a; color: #475569; text-align: center; font-size: 10px; font-weight: bold; padding: 4px 0; border-radius: 2.5px; transition: all 0.2s; }
+    .m-cell { background: #0f172a; color: #475569; text-align: center; font-size: 10px; font-weight: bold; padding: 4px 0; border-radius: 2.5px; }
     .m-cell.lit { background: #22c55e; color: #000; font-weight: 900; }
-    .m-cell.latest { background: #facc15 !important; color: #000 !important; font-weight: 900; box-shadow: 0 0 6px rgba(250, 204, 21, 0.95); }
-    .auto-mark-btn { width: 100%; background: #334155; color: #cbd5e1; border: 1.5px solid #475569; padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; text-align: center; transition: all 0.2s; }
-    .auto-mark-btn.on { background: #16a34a; color: #fff; border-color: #4ade80; box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+    .m-cell.latest { background: #facc15 !important; color: #000 !important; font-weight: 900; }
+    .auto-mark-btn { width: 100%; background: #334155; color: #cbd5e1; border: 1.5px solid #475569; padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; text-align: center; }
+    .auto-mark-btn.on { background: #16a34a; color: #fff; border-color: #4ade80; }
     .boards-wrap { display: flex; flex-direction: column; gap: 6px; }
     .bingo-card { background: #1e293b; border: 1.5px solid #334155; border-radius: 8px; padding: 5px 4px; }
     .card-label { font-size: 10.5px; font-weight: bold; color: #facc15; margin-bottom: 3px; text-align: center; line-height: 1.1; }
     .b-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
     .b-head { text-align: center; font-weight: 900; font-size: 10.5px; padding: 2.5px 0; border-radius: 3px; color: #000; }
     .bh-B { background: #38bdf8; } .bh-I { background: #f472b6; } .bh-N { background: #facc15; } .bh-G { background: #4ade80; } .bh-O { background: #fb923c; }
-    .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 5.5px 0; text-align: center; font-size: 11px; font-weight: bold; border-radius: 3px; cursor: pointer; user-select: none; line-height: 1.1; transition: all 0.15s; }
+    .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 5.5px 0; text-align: center; font-size: 11px; font-weight: bold; border-radius: 3px; cursor: pointer; user-select: none; line-height: 1.1; }
     .b-cell.marked { background: #22c55e; color: #000; border-color: #22c55e; }
     .b-cell.free { background: #facc15; color: #000; font-size: 7.5px; }
-    .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 6.5px 4px; font-size: 11.5px; font-weight: 900; border-radius: 6px; margin-top: 5px; cursor: pointer; transition: background 0.25s, color 0.25s; }
-    .card-bingo-btn.missed-alert { background: #ef4444 !important; color: #fff !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.95); }
+    .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 6.5px 4px; font-size: 11.5px; font-weight: 900; border-radius: 6px; margin-top: 5px; cursor: pointer; }
+    .card-bingo-btn.missed-alert { background: #ef4444 !important; color: #fff !important; }
     .spectate-note { background: #334155; color: #facc15; padding: 10px; border-radius: 8px; text-align: center; font-size: 12px; }
     .hidden { display: none !important; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; justify-content: center; align-items: center; z-index: 100; padding: 12px; }
@@ -82,7 +82,7 @@
     .win-b-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
     .wb-cell { background: #1e293b; border: 1px solid #334155; color: #94a3b8; text-align: center; font-size: 11px; font-weight: bold; padding: 5px 0; border-radius: 4px; }
     .wb-cell.called { background: #14532d; color: #86efac; border-color: #166534; }
-    .wb-cell.win-line { background: #facc15 !important; color: #000 !important; border: 2px solid #fff !important; font-weight: 900; box-shadow: 0 0 8px rgba(250, 204, 21, 0.8); }
+    .wb-cell.win-line { background: #facc15 !important; color: #000 !important; border: 2px solid #fff !important; font-weight: 900; }
     .close-modal-btn { width: 100%; background: #22c55e; color: #000; border: none; padding: 11px; font-size: 15px; font-weight: bold; border-radius: 10px; margin-top: 8px; cursor: pointer; }
   </style>
 </head>
@@ -166,7 +166,7 @@
     <div class="winner-row"><span>ጠቅላላ ደራሽ:</span><b id="w-total-prize" style="color:#22c55e;">0 ብር</b></div>
     <div class="swipe-hint hidden" id="w-swipe-hint">👉 ሌሎች አሸናፊዎችን ለማየት ወደ ጎን ይሳቡ</div>
     <div class="winner-slider" id="w-list"></div>
-    <div id="w-auto-close-msg" style="font-size:11px; color:#94a3b8; margin-top:6px;">⏳ በ 5 ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...</div>
+    <div id="w-auto-close-msg" style="font-size:11px; color:#94a3b8; margin-top:6px;">⏳ በ 8 ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...</div>
     <button class="close-modal-btn" onclick="closeWinnerModal()">እሺ</button>
   </div>
 </div>
@@ -179,71 +179,40 @@
   const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
   let currentRoom = null, myCartelas = [], state = {}, isMuted = false, isAutoMark = false, lastCalledList = [], winAutoTimer = null;
 
-  const audioCache = {};
-  let audioPreloaded = false;
+  const activePlayer = new Audio();
   const goodBingoAudio = new Audio('/sounds/good_bingo.m4a?v=3');
-  goodBingoAudio.preload = 'auto';
-
-  function preloadAllVoices() {
-    if (audioPreloaded) return;
-    audioPreloaded = true;
-    goodBingoAudio.load();
-    for (let i = 1; i <= 75; i++) {
-      const pad = String(i).padStart(3, '0');
-      const a = new Audio('/sounds/Voice%20' + pad + '.m4a?v=2');
-      a.preload = 'auto';
-      audioCache[i] = a;
-    }
-  }
-
-  document.addEventListener('click', function() {
-    preloadAllVoices();
-  }, { once: true });
 
   function toggleSound() {
     isMuted = !isMuted;
     const btn = document.getElementById('sound-toggle-btn');
     if (isMuted) {
-      Object.values(audioCache).forEach(function(a) { a.pause(); a.currentTime = 0; });
+      activePlayer.pause();
       goodBingoAudio.pause();
-      goodBingoAudio.currentTime = 0;
       btn.innerText = '🔇 ዝም';
       btn.classList.add('muted');
     } else {
-      preloadAllVoices();
       btn.innerText = '🔊 ድምጽ';
       btn.classList.remove('muted');
     }
   }
+
   function playVoice(n) {
     if (isMuted) return;
     const pad = String(n).padStart(3, '0');
-    const a = audioCache[n] || new Audio('/sounds/Voice%20' + pad + '.m4a?v=2');
-    a.currentTime = 0;
-    a.play().catch(function() {
-      const fallback = new Audio('/sounds/' + n + '.m4a?v=2');
-      fallback.play().catch(function() {});
+    activePlayer.src = '/sounds/Voice%20' + pad + '.m4a?v=2';
+    activePlayer.play().catch(function() {
+      activePlayer.src = '/sounds/' + n + '.m4a?v=2';
+      activePlayer.play().catch(function() {});
     });
   }
 
   function playGoodBingo() {
     if (isMuted) return;
-    Object.values(audioCache).forEach(function(a) { a.pause(); a.currentTime = 0; });
+    activePlayer.pause();
     goodBingoAudio.currentTime = 0;
     goodBingoAudio.play().catch(function() {
-      const candidates = [
-        '/sounds/good_bingo.mp3?v=3',
-        '/sounds/Good%20Bingo.m4a?v=3',
-        '/sounds/Good%20bingo.m4a?v=3',
-        '/sounds/good%20bingo.m4a?v=3',
-        '/sounds/Voice%20076.m4a?v=3'
-      ];
-      function tryPlay(idx) {
-        if (idx >= candidates.length) return;
-        const a = new Audio(candidates[idx]);
-        a.play().catch(function() { tryPlay(idx + 1); });
-      }
-      tryPlay(0);
+      const alt = new Audio('/sounds/good_bingo.mp3?v=3');
+      alt.play().catch(function() {});
     });
   }
 
@@ -255,7 +224,6 @@
     if (n <= 60) return 'G-' + n;
     return 'O-' + n;
   }
-
   function generateCartela(cardId) {
     let seed = Number(cardId) * 9301 + 49297;
     function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
@@ -280,32 +248,38 @@
   }
 
   const WIN_LINES_CLIENT = [
-    '0,1,2,3,4',
-    '5,6,7,8,9',
-    '10,11,12,13,14',
-    '15,16,17,18,19',
-    '20,21,22,23,24',
-    '0,5,10,15,20',
-    '1,6,11,16,21',
-    '2,7,12,17,22',
-    '3,8,13,18,23',
-    '4,9,14,19,24',
-    '0,6,12,18,24',
-    '4,8,12,16,20',
-    '0,4,20,24',
-    '6,8,16,18'
+    '0,1,2,3,4', '5,6,7,8,9', '10,11,12,13,14', '15,16,17,18,19', '20,21,22,23,24',
+    '0,5,10,15,20', '1,6,11,16,21', '2,7,12,17,22', '3,8,13,18,23', '4,9,14,19,24',
+    '0,6,12,18,24', '4,8,12,16,20', '0,4,20,24', '6,8,16,18'
   ].map(function(s) { return s.split(',').map(Number); });
+
+  function getMarkedNumsForCard(cardId) {
+    const nums = [];
+    document.querySelectorAll('#bingo-card-' + cardId + ' .b-cell.marked[data-num]').forEach(function(el) {
+      nums.push(Number(el.getAttribute('data-num')));
+    });
+    return nums;
+  }
 
   function canCardWinRightNow(cardId, calledList) {
     if (!calledList || calledList.length === 0) return false;
     const lastNum = Number(calledList[calledList.length - 1]);
     const prevList = calledList.slice(0, -1);
+    const markedNums = getMarkedNumsForCard(cardId);
     const board = generateCartela(cardId);
     const flat = [];
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) flat.push(board[r][c]);
     }
-    function isComplete(line, list) {
+    function isCompleteAndMarked(line, list) {
+      return line.every(function(idx) {
+        const v = flat[idx];
+        if (v === 'FREE') return true;
+        const n = Number(v);
+        return list.includes(n) && markedNums.includes(n);
+      });
+    }
+    function isCalledOnly(line, list) {
       return line.every(function(idx) {
         const v = flat[idx];
         return v === 'FREE' || list.includes(Number(v));
@@ -314,96 +288,14 @@
     if (String(currentRoom) === '50') {
       const allIdx = [];
       for (let i = 0; i < 25; i++) allIdx.push(i);
-      return isComplete(allIdx, calledList) && !isComplete(allIdx, prevList);
+      return isCompleteAndMarked(allIdx, calledList) && !isCalledOnly(allIdx, prevList);
     }
     for (let i = 0; i < WIN_LINES_CLIENT.length; i++) {
       const line = WIN_LINES_CLIENT[i];
       if (!line.some(function(idx) { return Number(flat[idx]) === lastNum; })) continue;
-      if (isComplete(line, calledList) && !isComplete(line, prevList)) return true;
+      if (isCompleteAndMarked(line, calledList) && !isCalledOnly(line, prevList)) return true;
     }
     return false;
-  }
-
-  function checkMissedBingoButtons(calledList) {
-    myCartelas.forEach(function(cid) {
-      const btn = document.getElementById('bingo-btn-' + cid);
-      if (!btn) return;
-      if (canCardWinRightNow(cid, calledList)) {
-        btn.classList.add('missed-alert');
-      } else {
-        btn.classList.remove('missed-alert');
-      }
-    });
-  }
-
-  function toggleAutoMark() {
-    isAutoMark = !isAutoMark;
-    const btn = document.getElementById('auto-mark-toggle-btn');
-    if (isAutoMark) {
-      btn.innerText = '🤖 Auto: ON';
-      btn.classList.add('on');
-      autoMarkMyBoards(lastCalledList);
-    } else {
-      btn.innerText = '🤖 Auto: OFF';
-      btn.classList.remove('on');
-    }
-  }
-  function autoMarkMyBoards(calledList) {
-    if (!isAutoMark) return;
-    const list = calledList || [];
-    document.querySelectorAll('#my-boards .b-cell[data-num]').forEach(function(el) {
-      const num = Number(el.getAttribute('data-num'));
-      if (list.includes(num)) el.classList.add('marked');
-    });
-  }
-
-  function renderMyBoards(calledList) {
-    const wrap = document.getElementById('my-boards');
-    wrap.innerHTML = '';
-    const list = calledList || [];
-    myCartelas.forEach(function(cid) {
-      const board = generateCartela(cid);
-      const card = document.createElement('div');
-      card.className = 'bingo-card';
-      card.innerHTML = '<div class="card-label">ካርቴላ #' + cid + '</div>';
-      const grid = document.createElement('div');
-      grid.className = 'b-grid';
-      ['B', 'I', 'N', 'G', 'O'].forEach(function(ltr) {
-        const h = document.createElement('div');
-        h.className = 'b-head bh-' + ltr; h.innerText = ltr;
-        grid.appendChild(h);
-      });
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const val = board[r][c];
-          const cell = document.createElement('div');
-          if (val === 'FREE') {
-            cell.className = 'b-cell free marked';
-            cell.innerText = 'FREE';
-          } else {
-            const isCalled = isAutoMark && list.includes(Number(val));
-            cell.className = 'b-cell' + (isCalled ? ' marked' : '');
-            cell.setAttribute('data-num', val);
-            cell.innerText = val;
-            cell.onclick = function() {
-              const isMarked = !cell.classList.contains('marked');
-              document.querySelectorAll('#my-boards .b-cell[data-num="' + val + '"]').forEach(function(el) {
-                el.classList.toggle('marked', isMarked);
-              });
-            };
-          }
-          grid.appendChild(cell);
-        }
-      }
-      card.appendChild(grid);
-      const bBtn = document.createElement('button');
-      bBtn.className = 'card-bingo-btn';
-      bBtn.id = 'bingo-btn-' + cid;
-      bBtn.innerText = '🎉 BINGO (#' + cid + ')';
-      bBtn.onclick = function() { socket.emit('claim_bingo', { userId: userId, room: currentRoom, cartela: cid }); };
-      card.appendChild(bBtn);
-      wrap.appendChild(card);
-    });
   }
   function buildWinningCardHtml(cardId, winLine, calledList) {
     const board = generateCartela(cardId);
@@ -507,7 +399,6 @@
   });
 
   function openRoom(amt) {
-    preloadAllVoices();
     const rKey = String(amt);
     currentRoom = rKey;
     const info = state[currentRoom];
@@ -540,12 +431,13 @@
     document.getElementById('live-pot').innerText = Math.floor((pot || 0) * 0.8) + ' ብር';
     document.getElementById('live-players').innerText = playersCount || 0;
     renderMasterBoard(lastCalledList);
-    renderMyBoards(lastCalledList);
+    renderMyBoards();
     checkMissedBingoButtons(lastCalledList);
     const hasCards = myCartelas.length > 0;
     document.getElementById('spectate-note').classList.toggle('hidden', hasCards);
     document.getElementById('auto-mark-toggle-btn').classList.toggle('hidden', !hasCards);
   }
+
   function goHome() {
     currentRoom = null;
     document.getElementById('home-view').classList.remove('hidden');
@@ -567,12 +459,13 @@
     for (let i = 1; i <= 400; i++) {
       const btn = document.createElement('button');
       const mine = myCartelas.includes(i), isT = taken.includes(i) && !mine;
+      btn.id = 'cbtn-' + i;
       btn.className = 'c-btn' + (mine ? ' mine' : '') + (isT ? ' taken' : '');
       btn.innerText = i;
       btn.onclick = function() {
-        preloadAllVoices();
-        if (isT) return alert('ይህ ካርቴላ ተይዟል!');
-        if (mine) {
+        const bEl = document.getElementById('cbtn-' + i);
+        if (bEl && bEl.classList.contains('taken')) return alert('ይህ ካርቴላ ተይዟል!');
+        if (myCartelas.includes(i)) {
           if (String(currentRoom) === '50') {
             return alert('⚠️ በ50 ብር የእሁድ ልዩ ጨዋታ የያዙትን ካርቴላ መመለስ አይቻልም!');
           }
@@ -587,25 +480,32 @@
       grid.appendChild(btn);
     }
   }
+  function updateSingleCartelaBtn(num, status) {
+    const btn = document.getElementById('cbtn-' + num);
+    if (!btn) return;
+    btn.classList.remove('mine', 'taken');
+    if (status === 'mine') btn.classList.add('mine');
+    else if (status === 'taken') btn.classList.add('taken');
+  }
 
   socket.on('insufficient_balance', function() { alert('⚠️ በቂ ሂሳብ የለዎትም!'); });
   socket.on('cartela_picked', function(d) {
     if (d.mine) {
-      myCartelas.push(d.cartela);
+      if (!myCartelas.includes(d.cartela)) myCartelas.push(d.cartela);
       updateBottomBadges();
-      renderGrid(state[currentRoom] ? state[currentRoom].taken : []);
+      updateSingleCartelaBtn(d.cartela, 'mine');
     }
   });
   socket.on('cartela_unpicked', function(d) {
     myCartelas = myCartelas.filter(function(c) { return c !== d.cartela; });
     updateBottomBadges();
-    renderGrid(state[currentRoom] ? state[currentRoom].taken : []);
+    updateSingleCartelaBtn(d.cartela, 'free');
   });
   socket.on('cartela_taken_global', function(d) {
     if (currentRoom === String(d.room) && !document.getElementById('select-view').classList.contains('hidden')) {
       const t = state[currentRoom] ? state[currentRoom].taken : [];
       if (!t.includes(d.cartela)) t.push(d.cartela);
-      renderGrid(t);
+      if (!myCartelas.includes(d.cartela)) updateSingleCartelaBtn(d.cartela, 'taken');
     }
   });
   socket.on('cartela_freed_global', function(d) {
@@ -613,7 +513,7 @@
       let t = state[currentRoom] ? state[currentRoom].taken : [];
       t = t.filter(function(c) { return c !== d.cartela; });
       if (state[currentRoom]) state[currentRoom].taken = t;
-      renderGrid(t);
+      if (!myCartelas.includes(d.cartela)) updateSingleCartelaBtn(d.cartela, 'free');
     }
   });
   socket.on('game_started', function(d) {
@@ -629,11 +529,14 @@
       if (d.pot !== undefined) document.getElementById('live-pot').innerText = Math.floor(d.pot * 0.8) + ' ብር';
       if (d.playersCount !== undefined) document.getElementById('live-players').innerText = d.playersCount;
       renderMasterBoard(lastCalledList);
-      autoMarkMyBoards(lastCalledList);
+      autoMarkNewNumber(d.current);
       checkMissedBingoButtons(lastCalledList);
     }
   });
   socket.on('bingo_not_yet', function(d) {
+    if (d.unMarked) {
+      return alert('⚠️ ካርቴላ #' + d.cartela + ' ላይ የዘለሉት (ያልመዘገቡት) ቁጥር አለ! BINGO ለማለት የመስመሩ ቁጥሮች በሙሉ መመዝገብ አለባቸው።');
+    }
     const lastStr = d.lastNum ? ' (' + formatCall(d.lastNum) + ')' : '';
     alert('⚠️ ካርቴላ #' + d.cartela + ' በመጨረሻዋ ቁጥር' + lastStr + ' አልዘጋም! ቢንጎ የሚበላው የመጨረሻዋ የተጠራች ቁጥር አዲስ መስመር ስትዘጋ ብቻ ነው።');
   });
@@ -675,7 +578,7 @@
       document.getElementById('winner-modal').classList.remove('hidden');
 
       if (winAutoTimer) clearInterval(winAutoTimer);
-      let secLeft = 5;
+      let secLeft = 8;
       const msgEl = document.getElementById('w-auto-close-msg');
       if (msgEl) msgEl.innerText = '⏳ በ ' + secLeft + ' ሰከንድ ውስጥ ወደ ቀጣይ ጨዋታ ይወስድዎታል...';
       winAutoTimer = setInterval(function() {
