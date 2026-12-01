@@ -23,7 +23,7 @@ let adminPendingDepositUserId = null;
 function getUser(id, name, username) {
   const key = String(id);
   if (!users[key]) {
-    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0, withdrawMethod: '' };
+    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0, withdrawMethod: '', depositMethod: '' };
   } else {
     if (name && name !== 'ተጫዋች') users[key].name = name;
     if (username) users[key].username = username;
@@ -165,21 +165,32 @@ bot.on('message', (msg) => {
     user.step = null;
     bot.sendMessage(chatId, '💳 የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።', mainMenu);
   } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
-    user.step = 'WAIT_DEPOSIT';
-    const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
-    const tbName = process.env.TELEBIRR_NAME || 'ሞገስ ግርማይ ረዳ';
-    const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
-    const cbeName = process.env.CBE_NAME || 'ሞገስ ግርማይ ረዳ';
-    bot.sendMessage(chatId, '💳 ገቢ ለማድረግ ከታች ባሉት አካውንቶች ብር ያስገቡ፦\n\n📱 በቴሌብር:\nቁጥር: ' + tbNum + '\nስም: ' + tbName + '\n\n🏦 በንግድ ባንክ (CBE):\nአካውንት: ' + cbeAcc + '\nስም: ' + cbeName + '\n\n✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ይላኩ፦');
+    user.step = null;
+    bot.sendMessage(chatId, '💳 ገቢ ማድረግ የሚፈልጉትን መንገድ ይምረጡ፦', {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'dmethod_telebirr' }],
+          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'dmethod_cbe' }]
+        ]
+      }
+    });
   } else if (text === '💸 ብር ለማውጣት (Withdraw)') {
     if (user.balance < 30) return bot.sendMessage(chatId, '⚠️ ዝቅተኛው የወጪ መጠን 30 ብር ነው። ከ30 ብር በታች ማውጣት አይቻልም!\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
-    user.step = 'WAIT_WITHDRAW_AMOUNT';
-    bot.sendMessage(chatId, 'ማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ዝቅተኛው 30 ብር / ያለዎት ሂሳብ: ' + user.balance + ' ብር)፦');
+    user.step = null;
+    bot.sendMessage(chatId, '💸 ብር ማውጣት የሚፈልጉት በየትኛው ነው? ይምረጡ፦', {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'wmethod_telebirr' }],
+          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'wmethod_cbe' }]
+        ]
+      }
+    });
   } else if (user.step === 'WAIT_DEPOSIT') {
     user.step = null;
     const uname = user.username ? ' (@' + user.username + ')' : '';
+    const dMethod = user.depositMethod ? ' (' + user.depositMethod + ')' : '';
     bot.sendMessage(chatId, '✅ ደረሰኝዎ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
-    bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
+    bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!' + dMethod + '\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
       reply_markup: {
         inline_keyboard: [
           [{ text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }, { text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '✅ 200 ብር', callback_data: 'dep_' + user.id + '_200' }],
@@ -191,15 +202,12 @@ bot.on('message', (msg) => {
     const amount = parseFloat(text);
     if (isNaN(amount) || amount < 30 || amount > user.balance) return bot.sendMessage(chatId, '⚠️ ከ30 ብር በታች ማውጣት አይቻልም! እባክዎ ከ30 እስከ ' + user.balance + ' ብር ያለ ትክክለኛ መጠን ያስገቡ፦');
     user.withdrawAmount = amount;
-    user.step = 'WAIT_WITHDRAW_METHOD';
-    bot.sendMessage(chatId, 'ብሩ በየትኛው እንዲላክልዎ ይፈልጋሉ? ይምረጡ፦', {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'wmethod_telebirr' }],
-          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'wmethod_cbe' }]
-        ]
-      }
-    });
+    user.step = 'WAIT_WITHDRAW_ACCOUNT';
+    if (user.withdrawMethod === 'CBE') {
+      bot.sendMessage(chatId, '🏦 የንግድ ባንክ (CBE) አካውንት ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦');
+    } else {
+      bot.sendMessage(chatId, '📱 የቴሌብር (Telebirr) ስልክ ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦');
+    }
   } else if (user.step === 'WAIT_WITHDRAW_ACCOUNT') {
     if (user.balance < user.withdrawAmount) {
       user.step = null;
@@ -222,16 +230,41 @@ bot.on('callback_query', (query) => {
   const targetUserId = parts.at(1);
   const val = parts.at(2);
 
-  if (action === 'wmethod') {
+  if (action === 'dmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
+    u.step = 'WAIT_DEPOSIT';
+    if (targetUserId === 'telebirr') {
+      u.depositMethod = 'Telebirr';
+      const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
+      const tbName = process.env.TELEBIRR_NAME || 'ሞገስ ግርማይ ረዳ';
+      bot.editMessageText(
+        '📱 *በቴሌብር (Telebirr) ገቢ ለማድረግ፦*\n\n' +
+        'ስልክ ቁጥር (ለመቅዳት ቁጥሩን ይንኩ)፦\n`' + tbNum + '`\n' +
+        'ስም፦ *' + tbName + '*\n\n' +
+        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) እዚህ ይላኩ፦',
+        { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'Markdown' }
+      );
+    } else if (targetUserId === 'cbe') {
+      u.depositMethod = 'CBE';
+      const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
+      const cbeName = process.env.CBE_NAME || 'ሞገስ ግርማይ ረዳ';
+      bot.editMessageText(
+        '🏦 *በንግድ ባንክ (CBE) ገቢ ለማድረግ፦*\n\n' +
+        'አካውንት ቁጥር (ለመቅዳት ቁጥሩን ይንኩ)፦\n`' + cbeAcc + '`\n' +
+        'ስም፦ *' + cbeName + '*\n\n' +
+        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) እዚህ ይላኩ፦',
+        { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'Markdown' }
+      );
+    }
+  } else if (action === 'wmethod') {
+    const u = getUser(query.from.id, query.from.first_name, query.from.username);
+    u.step = 'WAIT_WITHDRAW_AMOUNT';
     if (targetUserId === 'telebirr') {
       u.withdrawMethod = 'Telebirr';
-      u.step = 'WAIT_WITHDRAW_ACCOUNT';
-      bot.editMessageText('📱 በቴሌብር ተመርጧል።\n\nብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      bot.editMessageText('📱 በቴሌብር (Telebirr) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     } else if (targetUserId === 'cbe') {
       u.withdrawMethod = 'CBE';
-      u.step = 'WAIT_WITHDRAW_ACCOUNT';
-      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nየንግድ ባንክ (CBE) አካውንት ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     }
   } else if (action === 'dep') {
     const target = getUser(targetUserId);

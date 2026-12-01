@@ -37,24 +37,24 @@
     .top-stat-item { display: flex; align-items: center; gap: 2px; }
     .sound-btn { background: #334155; color: #facc15; border: 1px solid #475569; padding: 3px 7px; border-radius: 7px; font-size: 10.5px; font-weight: bold; cursor: pointer; }
     .sound-btn.muted { background: #7f1d1d; color: #fca5a5; border-color: #ef4444; }
-    .play-top-calls { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-    .last3-box { flex: 1.05; min-width: 120px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 5px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .play-top-calls { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
+    .last3-box { flex: 1; min-width: 0; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 5px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .last3-title { font-size: 9px; color: #94a3b8; font-weight: bold; margin-bottom: 3px; }
     .last3-balls { display: flex; gap: 3px; align-items: center; justify-content: center; }
     .l3-ball { width: 32px; height: 32px; border-radius: 50%; background: #334155; border: 1.5px solid #475569; color: #38bdf8; font-size: 9.5px; font-weight: 900; display: flex; justify-content: center; align-items: center; }
     .l3-ball.newest { background: #facc15; color: #000; border-color: #fff; box-shadow: 0 0 6px rgba(250, 204, 21, 0.8); }
     .l3-ball.empty { opacity: 0.35; color: #94a3b8; }
-    .call-circle-wrap { flex: 1.45; display: flex; justify-content: center; align-items: center; background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 10px; }
+    .call-circle-wrap { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 10px; }
     .call-circle { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fef08a, #facc15 55%, #ca8a04); border: 2.5px solid #fff; box-shadow: 0 0 12px rgba(250, 204, 21, 0.65); display: flex; flex-direction: column; justify-content: center; align-items: center; color: #000; }
     .call-circle-label { font-size: 8.5px; font-weight: 900; opacity: 0.85; line-height: 1; }
     .current-num { font-size: 16.5px; font-weight: 900; color: #000; line-height: 1.15; }
     .play-layout { display: flex; gap: 6px; align-items: flex-start; }
-    .play-left { flex: 1.05; min-width: 120px; display: flex; flex-direction: column; gap: 6px; }
-    .play-right { flex: 1.45; min-width: 0; }
-    .master-board { background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 9px; }
-    .mb-grid-75 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-    .m-head { text-align: center; font-weight: 900; font-size: 10.5px; padding: 2.5px 0; border-radius: 3px; color: #000; margin-bottom: 1.5px; }
-    .m-cell { background: #0f172a; color: #475569; text-align: center; font-size: 10px; font-weight: bold; padding: 4px 0; border-radius: 2.5px; }
+    .play-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .play-right { flex: 1; min-width: 0; }
+    .master-board { background: #1e293b; border: 1px solid #334155; padding: 5px 4px; border-radius: 9px; }
+    .mb-grid-75 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+    .m-head { text-align: center; font-weight: 900; font-size: 11px; padding: 4px 0; border-radius: 3px; color: #000; margin-bottom: 2px; }
+    .m-cell { background: #0f172a; color: #475569; text-align: center; font-size: 10.5px; font-weight: bold; padding: 7px 0; border-radius: 3px; line-height: 1.1; }
     .m-cell.lit { background: #22c55e; color: #000; font-weight: 900; }
     .m-cell.latest { background: #facc15 !important; color: #000 !important; font-weight: 900; }
     .auto-mark-btn { width: 100%; background: #334155; color: #cbd5e1; border: 1.5px solid #475569; padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; text-align: center; }
@@ -68,8 +68,8 @@
     .b-cell { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 5.5px 0; text-align: center; font-size: 11px; font-weight: bold; border-radius: 3px; cursor: pointer; user-select: none; line-height: 1.1; }
     .b-cell.marked { background: #22c55e; color: #000; border-color: #22c55e; }
     .b-cell.free { background: #facc15; color: #000; font-size: 7.5px; }
-    .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 6.5px 4px; font-size: 11.5px; font-weight: 900; border-radius: 6px; margin-top: 5px; cursor: pointer; }
-    .card-bingo-btn.missed-alert { background: #ef4444 !important; color: #fff !important; }
+    .card-bingo-btn { width: 100%; background: #facc15; color: #000; border: none; padding: 6.5px 4px; font-size: 11.5px; font-weight: 900; border-radius: 6px; margin-top: 5px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .card-bingo-btn:active, .card-bingo-btn.pressed { background: #ef4444 !important; color: #fff !important; transform: scale(0.97); }
     .spectate-note { background: #334155; color: #facc15; padding: 10px; border-radius: 8px; text-align: center; font-size: 12px; }
     .hidden { display: none !important; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; justify-content: center; align-items: center; z-index: 100; padding: 12px; }
@@ -288,15 +288,7 @@
     return false;
   }
   function checkMissedBingoButtons(calledList) {
-    myCartelas.forEach(function(cid) {
-      const btn = document.getElementById('bingo-btn-' + cid);
-      if (!btn) return;
-      if (canCardWinRightNow(cid, calledList)) {
-        btn.classList.add('missed-alert');
-      } else {
-        btn.classList.remove('missed-alert');
-      }
-    });
+    // ቁልፉ በራሱ እንዳያበራ ተዘግቷል — ተጫዋቹ ሲነካው ብቻ ያበራል
   }
 
   function toggleAutoMark() {
@@ -316,7 +308,6 @@
     document.querySelectorAll('#my-boards .b-cell[data-num="' + num + '"]').forEach(function(el) {
       el.classList.add('marked');
     });
-    checkMissedBingoButtons(lastCalledList);
   }
 
   function renderMyBoards() {
@@ -351,7 +342,6 @@
               document.querySelectorAll('#my-boards .b-cell[data-num="' + val + '"]').forEach(function(el) {
                 el.classList.toggle('marked', isMarked);
               });
-              checkMissedBingoButtons(lastCalledList);
             };
           }
           grid.appendChild(cell);
@@ -363,6 +353,8 @@
       bBtn.id = 'bingo-btn-' + cid;
       bBtn.innerText = '🎉 BINGO (#' + cid + ')';
       bBtn.onclick = function() {
+        bBtn.classList.add('pressed');
+        setTimeout(function() { bBtn.classList.remove('pressed'); }, 350);
         const marked = getMarkedNumsForCard(cid);
         socket.emit('claim_bingo', { userId: userId, room: currentRoom, cartela: cid, marked: marked });
       };
@@ -508,7 +500,6 @@
     document.getElementById('live-players').innerText = playersCount || 0;
     renderMasterBoard(lastCalledList);
     renderMyBoards();
-    checkMissedBingoButtons(lastCalledList);
     const hasCards = myCartelas.length > 0;
     document.getElementById('spectate-note').classList.toggle('hidden', hasCards);
     if (autoBtn) autoBtn.classList.toggle('hidden', !hasCards);
@@ -606,7 +597,6 @@
       if (d.playersCount !== undefined) document.getElementById('live-players').innerText = d.playersCount;
       renderMasterBoard(lastCalledList);
       autoMarkNewNumber(d.current);
-      checkMissedBingoButtons(lastCalledList);
     }
   });
   socket.on('bingo_not_yet', function(d) {
@@ -631,7 +621,7 @@
         document.getElementById('w-closing-num').innerText = formatCall(d.closingNumber) + countTxt;
         document.getElementById('w-total-prize').innerText = d.totalPrize + ' ብር';
         document.getElementById('w-swipe-hint').classList.toggle('hidden', winners.length <= 1);
-        
+
         const listHtml = winners.map(function(w, idx) {
           const boardHtml = buildWinningCardHtml(w.cartela, w.winLine, d.calledList);
           const badge = winners.length > 1 ? '<span style="background:#facc15; color:#000; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:900;">' + (idx + 1) + ' / ' + winners.length + '</span>' : '';
