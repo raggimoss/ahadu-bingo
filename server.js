@@ -30,7 +30,6 @@ function getUser(id, name, username) {
   }
   return users[key];
 }
-
 function generateCartela(cardId) {
   let seed = Number(cardId) * 9301 + 49297;
   function rand() {
@@ -56,6 +55,7 @@ function generateCartela(cardId) {
   }
   return board;
 }
+
 function getWinningPattern(board, calledList, roomKey) {
   const flat = [];
   for (let r = 0; r < 5; r++) {
@@ -98,13 +98,12 @@ function getWinningPattern(board, calledList, roomKey) {
   return null;
 }
 
-function getWinDetails(cardId, calledList, roomKey) {
+function getWinDetails(cardId, calledList, roomKey, markedNums) {
   if (!calledList || calledList.length === 0) return null;
   const board = generateCartela(cardId);
   const winLine = getWinningPattern(board, calledList, roomKey);
   if (!winLine) return null;
 
-  const lastNum = Number(calledList.at(-1));
   const flat = [];
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
@@ -112,16 +111,15 @@ function getWinDetails(cardId, calledList, roomKey) {
     }
   }
 
-  const lastNumInWinLine = winLine.some((idx) => Number(flat.at(idx)) === lastNum);
-  if (!lastNumInWinLine) return null;
-
-  const prevList = calledList.slice(0, -1);
-  const wonBefore = getWinningPattern(board, prevList, roomKey);
-  if (wonBefore) return null;
+  const marked = Array.isArray(markedNums) ? markedNums.map(Number) : [];
+  const allMarked = winLine.every((idx) => {
+    const val = flat.at(idx);
+    return val === 'FREE' || marked.includes(Number(val));
+  });
+  if (!allMarked) return null;
 
   return winLine;
 }
-
 const mainMenu = {
   reply_markup: {
     keyboard: [
@@ -138,6 +136,7 @@ bot.onText(/\/start/, (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
   bot.sendMessage(msg.chat.id, 'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
 });
+
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
   if (!text || text.startsWith('/')) return;
@@ -252,7 +251,6 @@ bot.on('callback_query', (query) => {
     bot.editMessageText('✅ ' + val + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
   }
 });
-
 const rooms = {
   '10': { timer: 30, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
   '20': { timer: 30, players: {}, taken: [], pot: 0, active: false, closing: false, called: [], pendingWinners: [], winTimeout: null },
@@ -391,7 +389,7 @@ io.on('connection', (socket) => {
     const userCards = r.players[String(d.userId)] || [];
     if (!userCards.includes(cardId)) return;
 
-    const winLine = getWinDetails(cardId, r.called, roomKey);
+    const winLine = getWinDetails(cardId, r.called, roomKey, d.marked);
     if (!winLine) {
       return socket.emit('bingo_not_yet', { cartela: cardId, lastNum: r.called.at(-1) });
     }
