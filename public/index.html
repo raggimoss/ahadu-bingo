@@ -263,37 +263,27 @@
 
   function canCardWinRightNow(cardId, calledList) {
     if (!calledList || calledList.length === 0) return false;
-    const lastNum = Number(calledList[calledList.length - 1]);
-    const prevList = calledList.slice(0, -1);
     const markedNums = getMarkedNumsForCard(cardId);
     const board = generateCartela(cardId);
     const flat = [];
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) flat.push(board[r][c]);
     }
-    function isCompleteAndMarked(line, list) {
+    function isCompleteAndMarked(line) {
       return line.every(function(idx) {
         const v = flat[idx];
         if (v === 'FREE') return true;
         const n = Number(v);
-        return list.includes(n) && markedNums.includes(n);
-      });
-    }
-    function isCalledOnly(line, list) {
-      return line.every(function(idx) {
-        const v = flat[idx];
-        return v === 'FREE' || list.includes(Number(v));
+        return calledList.includes(n) && markedNums.includes(n);
       });
     }
     if (String(currentRoom) === '50') {
       const allIdx = [];
       for (let i = 0; i < 25; i++) allIdx.push(i);
-      return isCompleteAndMarked(allIdx, calledList) && !isCalledOnly(allIdx, prevList);
+      return isCompleteAndMarked(allIdx);
     }
     for (let i = 0; i < WIN_LINES_CLIENT.length; i++) {
-      const line = WIN_LINES_CLIENT[i];
-      if (!line.some(function(idx) { return Number(flat[idx]) === lastNum; })) continue;
-      if (isCompleteAndMarked(line, calledList) && !isCalledOnly(line, prevList)) return true;
+      if (isCompleteAndMarked(WIN_LINES_CLIENT[i])) return true;
     }
     return false;
   }
@@ -505,6 +495,9 @@
 
   function showPlay(called, pot, playersCount) {
     lastCalledList = called || [];
+    isAutoMark = false;
+    const autoBtn = document.getElementById('auto-mark-toggle-btn');
+    if (autoBtn) { autoBtn.innerText = '🤖 Auto: OFF'; autoBtn.classList.remove('on'); }
     document.getElementById('select-view').classList.add('hidden');
     document.getElementById('play-view').classList.remove('hidden');
     document.getElementById('top-back-btn').classList.remove('hidden');
@@ -518,7 +511,7 @@
     checkMissedBingoButtons(lastCalledList);
     const hasCards = myCartelas.length > 0;
     document.getElementById('spectate-note').classList.toggle('hidden', hasCards);
-    document.getElementById('auto-mark-toggle-btn').classList.toggle('hidden', !hasCards);
+    if (autoBtn) autoBtn.classList.toggle('hidden', !hasCards);
   }
 
   function goHome() {
@@ -617,11 +610,7 @@
     }
   });
   socket.on('bingo_not_yet', function(d) {
-    if (d.unMarked) {
-      return alert('⚠️ ካርቴላ #' + d.cartela + ' ላይ የዘለሉት (ያልመዘገቡት) ቁጥር አለ! BINGO ለማለት የመስመሩ ቁጥሮች በሙሉ መመዝገብ አለባቸው።');
-    }
-    const lastStr = d.lastNum ? ' (' + formatCall(d.lastNum) + ')' : '';
-    alert('⚠️ ካርቴላ #' + d.cartela + ' በመጨረሻዋ ቁጥር' + lastStr + ' አልዘጋም! ቢንጎ የሚበላው የመጨረሻዋ የተጠራች ቁጥር አዲስ መስመር ስትዘጋ ብቻ ነው።');
+    alert('⚠️ ካርቴላ #' + d.cartela + ' ገና ሙሉ መስመር አልዘጋም ወይም የዘለሉት (ያልመዘገቡት) ቁጥር አለ!');
   });
   socket.on('game_over', function(d) {
     myCartelas = []; lastCalledList = []; updateBottomBadges();
