@@ -23,7 +23,7 @@ let adminPendingDepositUserId = null;
 function getUser(id, name, username) {
   const key = String(id);
   if (!users[key]) {
-    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0, withdrawMethod: '', depositMethod: '' };
+    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 10, step: null, withdrawAmount: 0, withdrawMethod: '', depositMethod: '' };
   } else {
     if (name && name !== 'ተጫዋች') users[key].name = name;
     if (username) users[key].username = username;
@@ -133,8 +133,10 @@ const mainMenu = {
 };
 
 bot.onText(/\/start/, (msg) => {
+  const isNew = !users[String(msg.from.id)];
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
-  bot.sendMessage(msg.chat.id, 'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
+  const bonusTxt = isNew ? '\n🎁 የእንኳን ደህና መጡ 10 ብር ቦነስ ተሰጥቶዎታል!\n' : '\n';
+  bot.sendMessage(msg.chat.id, 'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!' + bonusTxt + '\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
 });
 
 bot.on('message', (msg) => {
