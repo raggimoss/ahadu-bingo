@@ -178,7 +178,7 @@ bot.on('message', (msg) => {
       }
     });
   } else if (text === '💸 ብር ለማውጣት (Withdraw)') {
-    if (user.balance < 30) return bot.sendMessage(chatId, '⚠️ ዝቅተኛው የወጪ መጠን 30 ብር ነው። ከ30 ብር በታች ማውጣት አይቻልም!\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
+    if (user.balance < 50) return bot.sendMessage(chatId, '⚠️ ዝቅተኛው የወጪ መጠን 50 ብር ነው። ከ50 ብር በታች ማውጣት አይቻልም!\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
     user.step = null;
     bot.sendMessage(chatId, '💸 ብር ማውጣት የሚፈልጉት በየትኛው ነው? ይምረጡ፦', {
       reply_markup: {
@@ -203,7 +203,7 @@ bot.on('message', (msg) => {
     });
   } else if (user.step === 'WAIT_WITHDRAW_AMOUNT') {
     const amount = parseFloat(text);
-    if (isNaN(amount) || amount < 30 || amount > user.balance) return bot.sendMessage(chatId, '⚠️ ከ30 ብር በታች ማውጣት አይቻልም! እባክዎ ከ30 እስከ ' + user.balance + ' ብር ያለ ትክክለኛ መጠን ያስገቡ፦');
+    if (isNaN(amount) || amount < 50 || amount > user.balance) return bot.sendMessage(chatId, '⚠️ ከ50 ብር በታች ማውጣት አይቻልም! እባክዎ ከ50 እስከ ' + user.balance + ' ብር ያለ ትክክለኛ መጠን ያስገቡ፦');
     user.withdrawAmount = amount;
     user.step = 'WAIT_WITHDRAW_ACCOUNT';
     if (user.withdrawMethod === 'CBE') {
@@ -264,10 +264,10 @@ bot.on('callback_query', (query) => {
     u.step = 'WAIT_WITHDRAW_AMOUNT';
     if (targetUserId === 'telebirr') {
       u.withdrawMethod = 'Telebirr';
-      bot.editMessageText('📱 በቴሌብር (Telebirr) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      bot.editMessageText('📱 በቴሌብር (Telebirr) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ50 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     } else if (targetUserId === 'cbe') {
       u.withdrawMethod = 'CBE';
-      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ50 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     }
   } else if (action === 'dep') {
     const target = getUser(targetUserId);
