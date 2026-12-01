@@ -19,57 +19,18 @@ app.use(express.json());
 
 const users = {};
 let adminPendingDepositUserId = null;
-const usedReceipts = new Set();
 
-function parseAndVerifyReceipt(smsText) {
+function extractReceiptInfo(smsText) {
   const clean = String(smsText || '').trim();
-  const lower = clean.toLowerCase();
-
-  const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
-  const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
-
-  const hasValidRecipient =
-    clean.includes('ሞገስ') ||
-    clean.includes('ግርማይ') ||
-    lower.includes('moges') ||
-    lower.includes('girmay') ||
-    clean.includes(tbNum) ||
-    clean.includes(tbNum.replace(/^0/, '251')) ||
-    clean.includes(cbeAcc) ||
-    clean.includes('7136');
-
-  if (!hasValidRecipient) {
-    return { valid: false, reason: '⚠️ የላኩት ደረሰኝ በአካውንታችን ስም ወይም ቁጥር የተላከ አይደለም! እባክዎ ትክክለኛውን የደረሰኝ SMS ይላኩ።' };
-  }
-
-  let txId = null;
-  const ftMatch = clean.match(/FT[A-Z0-9]{6,20}/i);
-  if (ftMatch) {
-    txId = ftMatch.at(0).toUpperCase();
-  } else {
-    const refMatch = clean.match(/(?:Ref|ID|Transaction|Receipt|ቁጥር|መለያ)[^A-Z0-9]{0,5}([A-Z0-9]{8,20})/i);
-    if (refMatch) {
-      txId = refMatch.at(1).toUpperCase();
-    } else {
-      const allCodes = clean.match(/[A-Z0-9]{9,20}/gi) || [];
-      const filtered = allCodes.filter((code) => !code.includes('7136') && !code.includes('946150'));
-      if (filtered.length > 0) txId = filtered.at(0).toUpperCase();
-    }
-  }
-
-  if (!txId) {
-    return { valid: false, reason: '⚠️ የደረሰኝ ቁጥር (Transaction ID) አልተገኘም! እባክዎ ሙሉውን የባንክ/ቴሌብር SMS ኮፒ አድርገው ይላኩ።' };
-  }
-
-  if (usedReceipts.has(txId)) {
-    return { valid: false, reason: '⚠️ ይህ ደረሰኝ (ቁጥር: ' + txId + ') ቀድሞ ጥቅም ላይ ውሏል! አዲስ ደረሰኝ ይላኩ።' };
-  }
+  const ftMatch = clean.match(/FT[A-Z0-9]{6,25}/i);
+  const refMatch = clean.match(/(?:Ref|ID|Transaction|Receipt|ቁጥር|መለያ)[^A-Z0-9]{0,5}([A-Z0-9]{6,25})/i);
+  const txId = ftMatch ? ftMatch.at(0).toUpperCase() : (refMatch ? refMatch.at(1).toUpperCase() : null);
 
   const amtMatch = clean.match(/(?:ETB|Birr|ብር)\s*([0-9,]+(?:\.[0-9]+)?)|([0-9,]+(?:\.[0-9]+)?)\s*(?:ETB|Birr|ብር)/i);
   const rawAmt = amtMatch ? (amtMatch.at(1) || amtMatch.at(2)) : null;
   const amount = rawAmt ? Math.floor(parseFloat(rawAmt.replace(/,/g, ''))) : 0;
 
-  return { valid: true, txId: txId, amount: amount };
+  return { txId: txId, amount: amount };
 }
 
 function getUser(id, name, username) {
@@ -201,6 +162,26 @@ bot.onText(/\/start/, (msg) => {
 
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
+  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
+
+  if (msg.photo && user.step === 'WAIT_DEPOSIT') {
+    user.step = null;
+    const uname = user.username ? ' (@' + user.username + ')' : '';
+    const dMethod = user.depositMethod ? ' (' + user.depositMethod + ')' : '';
+    const photoId = msg.photo.at(-1).file_id;
+    bot.sendMessage(chatId, '✅ የደረሰኝ ፎቶዎ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
+    bot.sendPhoto(ADMIN_ID, photoId, {
+      caption: '🔔 አዲስ የገቢ ጥያቄ (በፎቶ)!' + dMethod + '\n👤 ተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')',
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }, { text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '✅ 200 ብር', callback_data: 'dep_' + user.id + '_200' }],
+          [{ text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id }, { text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
+        ]
+      }
+    });
+    return;
+  }
+
   if (!text || text.startsWith('/')) return;
 
   if (String(chatId) === String(ADMIN_ID) && adminPendingDepositUserId) {
@@ -215,8 +196,6 @@ bot.on('message', (msg) => {
       return;
     }
   }
-
-  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
 
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
     const personalUrl = WEBAPP_URL + (WEBAPP_URL.includes('?') ? '&' : '?') + 'uid=' + user.id;
@@ -248,23 +227,22 @@ bot.on('message', (msg) => {
       }
     });
   } else if (user.step === 'WAIT_DEPOSIT') {
-    const check = parseAndVerifyReceipt(text);
-    if (!check.valid) {
-      return bot.sendMessage(chatId, check.reason);
-    }
-    usedReceipts.add(check.txId);
+    const info = extractReceiptInfo(text);
     user.step = null;
     const uname = user.username ? ' (@' + user.username + ')' : '';
     const dMethod = user.depositMethod ? ' (' + user.depositMethod + ')' : '';
-    const detectedTxt = check.amount > 0 ? check.amount + ' ብር' : 'አልታወቀም';
-    bot.sendMessage(chatId, '✅ ደረሰኝዎ (ቁጥር: ' + check.txId + ') ተረጋግጦ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
+    const amtLine = info.amount > 0 ? '\n💰 የተነበበ መጠን: ' + info.amount + ' ብር' : '';
+    const txLine = info.txId ? '\n🧾 ደረሰኝ ቁጥር: ' + info.txId : '';
+
+    bot.sendMessage(chatId, '✅ ደረሰኝዎ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
 
     const row1 = [];
-    if (check.amount > 0) {
-      row1.push({ text: '✅ ' + check.amount + ' ብር አጽድቅ', callback_data: 'dep_' + user.id + '_' + check.amount });
+    if (info.amount > 0) {
+      row1.push({ text: '✅ ' + info.amount + ' ብር አጽድቅ', callback_data: 'dep_' + user.id + '_' + info.amount });
     } else {
       row1.push({ text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' });
       row1.push({ text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' });
+      row1.push({ text: '✅ 200 ብር', callback_data: 'dep_' + user.id + '_200' });
     }
     const row2 = [
       { text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id },
@@ -273,11 +251,10 @@ bot.on('message', (msg) => {
 
     bot.sendMessage(
       ADMIN_ID,
-      '🔔 አዲስ የተረጋገጠ የገቢ ጥያቄ!' + dMethod + '\n' +
-      '👤 ተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\n' +
-      '💰 የተነበበ መጠን: ' + detectedTxt + '\n' +
-      '🧾 ደረሰኝ ቁጥር: ' + check.txId + '\n\n' +
-      '📄 ሙሉ SMS:\n' + text,
+      '🔔 አዲስ የገቢ ጥያቄ!' + dMethod + '\n' +
+      '👤 ተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')' +
+      amtLine + txLine + '\n\n' +
+      '📄 የተላከ ደረሰኝ:\n' + text,
       { reply_markup: { inline_keyboard: [row1, row2] } }
     );
   } else if (user.step === 'WAIT_WITHDRAW_AMOUNT') {
@@ -312,6 +289,14 @@ bot.on('callback_query', (query) => {
   const targetUserId = parts.at(1);
   const val = parts.at(2);
 
+  function updateAdminMsg(statusText) {
+    if (query.message.photo) {
+      bot.editMessageCaption(statusText, { chat_id: query.message.chat.id, message_id: query.message.message_id }).catch(() => {});
+    } else {
+      bot.editMessageText(statusText, { chat_id: query.message.chat.id, message_id: query.message.message_id }).catch(() => {});
+    }
+  }
+
   if (action === 'dmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
     u.step = 'WAIT_DEPOSIT';
@@ -323,7 +308,7 @@ bot.on('callback_query', (query) => {
         '📱 *በቴሌብር (Telebirr) ገቢ ለማድረግ፦*\n\n' +
         'ስልክ ቁጥር (ለመቅዳት ቁጥሩን ይንኩ)፦\n`' + tbNum + '`\n' +
         'ስም፦ *' + tbName + '*\n\n' +
-        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) እዚህ ይላኩ፦',
+        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ወይም ፎቶ እዚህ ይላኩ፦',
         { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'Markdown' }
       );
     } else if (targetUserId === 'cbe') {
@@ -334,7 +319,7 @@ bot.on('callback_query', (query) => {
         '🏦 *በንግድ ባንክ (CBE) ገቢ ለማድረግ፦*\n\n' +
         'አካውንት ቁጥር (ለመቅዳት ቁጥሩን ይንኩ)፦\n`' + cbeAcc + '`\n' +
         'ስም፦ *' + cbeName + '*\n\n' +
-        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) እዚህ ይላኩ፦',
+        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ወይም ፎቶ እዚህ ይላኩ፦',
         { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'Markdown' }
       );
     }
@@ -353,17 +338,17 @@ bot.on('callback_query', (query) => {
     target.balance += parseInt(val);
     io.emit('balance_update_user', { userId: String(targetUserId), balance: target.balance });
     bot.sendMessage(targetUserId, '🎉 እንኳን ደስ አለዎት! ' + val + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
-    bot.editMessageText('✅ ለ ' + target.name + ' ' + val + ' ብር ተሞልቷል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+    updateAdminMsg('✅ ለ ' + target.name + ' ' + val + ' ብር ተሞልቷል።');
   } else if (action === 'custom') {
     adminPendingDepositUserId = targetUserId;
     const target = getUser(targetUserId);
     bot.sendMessage(ADMIN_ID, '✍️ ለ ' + target.name + ' የሚሞላውን ትክክለኛ የብር መጠን በቁጥር ይጻፉ (ለምሳሌ 70)፦');
   } else if (action === 'rej') {
     bot.sendMessage(targetUserId, '❌ የላኩት ደረሰኝ ውድቅ ተደርጓል።');
-    bot.editMessageText('❌ ውድቅ ተደርጓል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+    updateAdminMsg('❌ ውድቅ ተደርጓል።');
   } else if (action === 'paid') {
     bot.sendMessage(targetUserId, '💸 የጠየቁት ' + val + ' ብር ተልኳል!');
-    bot.editMessageText('✅ ' + val + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+    updateAdminMsg('✅ ' + val + ' ብር ተከፍሏል።');
   }
 });
 const rooms = {
