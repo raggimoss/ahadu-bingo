@@ -332,7 +332,7 @@ setInterval(() => {
       room.timer--;
       if (room.timer <= 0) {
         const totalCards = Object.values(room.players).reduce((sum, arr) => sum + arr.length, 0);
-        if (totalCards >= 2) startBingoGame(r);
+        if (totalCards >= 1) startBingoGame(r);
         else room.timer = 30;
       }
     }
