@@ -13,11 +13,11 @@ const io = new Server(server);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const BOT_TOKEN = process.env.BOT_TOKEN || 'YOUR_BOT_TOKEN_HERE';
-const WEB_APP_URL = process.env.WEB_APP_URL || 'https://your-domain.com';
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const WEB_APP_URL = (process.env.WEB_APP_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 
 let bot = null;
-if (BOT_TOKEN && BOT_TOKEN !== 'YOUR_BOT_TOKEN_HERE') {
+if (BOT_TOKEN) {
   bot = new TelegramBot(BOT_TOKEN, { polling: true });
 }
 function generateCartela(cardId) {
@@ -54,21 +54,22 @@ function generateCartela(cardId) {
   return board;
 }
 
-const WIN_LINES = [,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
- ,
-  [6, 8, 16, 18]
-];
+const WIN_LINES = [
+  '0,1,2,3,4',
+  '5,6,7,8,9',
+  '10,11,12,13,14',
+  '15,16,17,18,19',
+  '20,21,22,23,24',
+  '0,5,10,15,20',
+  '1,6,11,16,21',
+  '2,7,12,17,22',
+  '3,8,13,18,23',
+  '4,9,14,19,24',
+  '0,6,12,18,24',
+  '4,8,12,16,20',
+  '0,4,20,24',
+  '6,8,16,18'
+].map((s) => s.split(',').map(Number));
 const DATA_FILE = path.join(__dirname, 'data.json');
 let users = {};
 
@@ -319,13 +320,21 @@ if (bot) {
   bot.onText(/\/start/, (msg) => {
     const chatId = msg.chat.id;
     const u = getUser(chatId, msg.from.first_name, msg.from.username);
-    bot.sendMessage(chatId, `🎱 እንኳን ደህና መጡ ወደ AHADU BINGO!\n💰 ቀሪ ሂሳብ: ${u.balance} ብር`, {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '🎮 ጨዋታ ክፈት (Play Bingo)', web_app: { url: `${WEB_APP_URL}?uid=${chatId}` } }]
-        ]
-      }
-    });
+    const gameUrl = WEB_APP_URL ? `${WEB_APP_URL}?uid=${chatId}` : '';
+    const opts = gameUrl
+      ? {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '🎮 ጨዋታ ክፈት (Play Bingo)', web_app: { url: gameUrl } }]
+            ]
+          }
+        }
+      : {};
+    bot.sendMessage(
+      chatId,
+      `🎱 እንኳን ደህና መጡ ወደ AHADU BINGO!\n💰 ቀሪ ሂሳብ: ${u.balance} ብር${gameUrl ? '' : '\n\n⚠️ እባክዎ ሰርቨር ላይ WEB_APP_URL ያስገቡ።'}`,
+      opts
+    );
   });
 
   bot.onText(/\/balance/, (msg) => {
