@@ -4,345 +4,241 @@ const http = require('http');
 const { Server } = require('socket.io');
 const TelegramBot = require('node-telegram-bot-api');
 const path = require('path');
-const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.json());
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const ADMIN_ID = process.env.ADMIN_ID;
+const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
+const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
 
-const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const WEB_APP_URL = (process.env.WEB_APP_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const users = {};
+let adminPendingDepositUserId = null;
 
-let bot = null;
-if (BOT_TOKEN) {
-  bot = new TelegramBot(BOT_TOKEN, { polling: true });
+function getUser(id, name, username) {
+  const key = String(id);
+  if (!users[key]) {
+    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0 };
+  } else {
+    if (name && name !== 'ተጫዋች') users[key].name = name;
+    if (username) users[key].username = username;
+  }
+  return users[key];
 }
+
 function generateCartela(cardId) {
   let seed = Number(cardId) * 9301 + 49297;
   function rand() {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   }
-  const ranges = [
-    { min: 1, max: 15 },
-    { min: 16, max: 30 },
-    { min: 31, max: 45 },
-    { min: 46, max: 60 },
-    { min: 61, max: 75 }
-  ];
+  const ranges = [{ min: 1, max: 15 }, { min: 16, max: 30 }, { min: 31, max: 45 }, { min: 46, max: 60 }, { min: 61, max: 75 }];
   const cols = [];
   for (let c = 0; c < 5; c++) {
     const pool = [];
     for (let n = ranges[c].min; n <= ranges[c].max; n++) pool.push(n);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
-      const tmp = pool[i];
-      pool[i] = pool[j];
-      pool[j] = tmp;
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
     }
     cols.push(pool.slice(0, 5));
   }
   const board = [];
   for (let r = 0; r < 5; r++) {
     const row = [];
-    for (let c = 0; c < 5; c++) row.push(r === 2 && c === 2 ? 'FREE' : cols[c][r]);
+    for (let c = 0; c < 5; c++) row.push((r === 2 && c === 2) ? 'FREE' : cols[c][r]);
     board.push(row);
   }
   return board;
 }
 
-const WIN_LINES = [
-  '0,1,2,3,4',
-  '5,6,7,8,9',
-  '10,11,12,13,14',
-  '15,16,17,18,19',
-  '20,21,22,23,24',
-  '0,5,10,15,20',
-  '1,6,11,16,21',
-  '2,7,12,17,22',
-  '3,8,13,18,23',
-  '4,9,14,19,24',
-  '0,6,12,18,24',
-  '4,8,12,16,20',
-  '0,4,20,24',
-  '6,8,16,18'
-].map((s) => s.split(',').map(Number));
-const DATA_FILE = path.join(__dirname, 'data.json');
-let users = {};
+function checkWin(cardId, calledList) {
+  const board = generateCartela(cardId);
+  function has(val) { return val === 'FREE' || calledList.includes(val); }
+  for (let i = 0; i < 5; i++) {
+    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
+    if (has(board[i]) && has(board[i]) && has(board[i]) && has(board[i]) && has(board[i])) return true;
+  }
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  if (has(board) && has(board) && has(board) && has(board) && has(board)) return true;
+  return false;
+}
 
-function loadUsers() {
-  try {
-    if (fs.existsSync(DATA_FILE)) {
-      users = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+const mainMenu = {
+  reply_markup: {
+    keyboard: [
+      [{ text: '🎮 Start (ጨዋታ ጀምር)' }],
+      [{ text: '💰 ገቢ ለማድረግ (Deposit)' }, { text: '💸 ብር ለማውጣት (Withdraw)' }]
+    ],
+    resize_keyboard: true,
+    is_persistent: true
+  }
+};
+
+bot.onText(/\/start/, (msg) => {
+  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
+  bot.sendMessage(msg.chat.id, 'እንኳን ወደ አሀዱ ቢንጎ (Ahadu Bingo) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
+});
+bot.on('message', (msg) => {
+  const chatId = msg.chat.id, text = msg.text;
+  if (!text || text.startsWith('/')) return;
+
+  // Admin ማንኛውንም የብር መጠን ሲጽፍ (ለምሳሌ 70)
+  if (String(chatId) === String(ADMIN_ID) && adminPendingDepositUserId) {
+    const customAmt = parseFloat(text);
+    if (!isNaN(customAmt) && customAmt > 0) {
+      const target = getUser(adminPendingDepositUserId);
+      target.balance += customAmt;
+      io.emit('balance_update_user', { userId: adminPendingDepositUserId, balance: target.balance });
+      bot.sendMessage(adminPendingDepositUserId, '🎉 እንኳን ደስ አለዎት! ' + customAmt + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
+      bot.sendMessage(ADMIN_ID, '✅ ለ ' + target.name + ' ' + customAmt + ' ብር በተሳካ ሁኔታ ተሞልቷል።');
+      adminPendingDepositUserId = null;
+      return;
     }
-  } catch (e) {
-    users = {};
   }
-}
 
-function saveUsers() {
-  try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(users, null, 2));
-  } catch (e) {}
-}
+  const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
 
-function getUser(userId, firstName = 'ተጫዋች', username = '') {
-  const uid = String(userId);
-  if (!users[uid]) {
-    users[uid] = {
-      id: uid,
-      name: firstName,
-      username: username,
-      balance: 10
-    };
-    saveUsers();
-  } else {
-    if (firstName) users[uid].name = firstName;
-    if (username) users[uid].username = username;
+  if (text === '🎮 Start (ጨዋታ ጀምር)') {
+    bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
+      reply_markup: { inline_keyboard: [[{ text: '🎱 አሀዱ ቢንጎን ክፈት', web_app: { url: WEBAPP_URL } }]] }
+    });
+  } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
+    user.step = 'WAIT_DEPOSIT';
+    const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
+    const tbName = process.env.TELEBIRR_NAME || 'ሞገስ ግርማይ ረዳ';
+    const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
+    const cbeName = process.env.CBE_NAME || 'ሞገስ ግርማይ ረዳ';
+    bot.sendMessage(chatId, '💳 ገቢ ለማድረግ ከታች ባሉት አካውንቶች ብር ያስገቡ፦\n\n📱 በቴሌብር:\nቁጥር: ' + tbNum + '\nስም: ' + tbName + '\n\n🏦 በንግድ ባንክ (CBE):\nአካውንት: ' + cbeAcc + '\nስም: ' + cbeName + '\n\n✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ይላኩ፦');
+  } else if (text === '💸 ብር ለማውጣት (Withdraw)') {
+    if (user.balance < 10) return bot.sendMessage(chatId, 'ለማውጣት በቂ ሂሳብ የለዎትም። ቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
+    user.step = 'WAIT_WITHDRAW_AMOUNT';
+    bot.sendMessage(chatId, 'ማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ያለዎት ሂሳብ: ' + user.balance + ' ብር)፦');
+  } else if (user.step === 'WAIT_DEPOSIT') {
+    user.step = null;
+    const uname = user.username ? ' (@' + user.username + ')' : '';
+    bot.sendMessage(chatId, '✅ ደረሰኝዎ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
+    bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '✅ 10 ብር', callback_data: 'dep_' + user.id + '_10' }, { text: '✅ 20 ብር', callback_data: 'dep_' + user.id + '_20' }, { text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }],
+          [{ text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '✍️ ብር ጻፍ (Custom)', callback_data: 'custom_' + user.id }],
+          [{ text: '❌ ውድቅ', callback_data: 'rej_' + user.id }]
+        ]
+      }
+    });
+  } else if (user.step === 'WAIT_WITHDRAW_AMOUNT') {
+    const amount = parseFloat(text);
+    if (isNaN(amount) || amount <= 0 || amount > user.balance) return bot.sendMessage(chatId, 'እባክዎ ትክክለኛ የብር መጠን ያስገቡ፦');
+    user.withdrawAmount = amount;
+    user.step = 'WAIT_WITHDRAW_PHONE';
+    bot.sendMessage(chatId, 'ብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦');
+  } else if (user.step === 'WAIT_WITHDRAW_PHONE') {
+    user.step = null;
+    user.balance -= user.withdrawAmount;
+    bot.sendMessage(chatId, '✅ የ' + user.withdrawAmount + ' ብር ወጪ ጥያቄዎ ተልኳል። ቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
+    bot.sendMessage(ADMIN_ID, '🚨 የወጪ ጥያቄ!\nተጫዋች: ' + user.name + '\nመጠን: ' + user.withdrawAmount + ' ብር\nስልክ: ' + text, {
+      reply_markup: { inline_keyboard: [[{ text: '✅ ተከፍሏል', callback_data: 'paid_' + user.id + '_' + user.withdrawAmount }]] }
+    });
   }
-  return users[uid];
-}
+});
 
-loadUsers();
+bot.on('callback_query', (query) => {
+  const parts = query.data.split('_');
+  if (parts === 'dep') {
+    const target = getUser(parts);
+    target.balance += parseInt(parts);
+    io.emit('balance_update_user', { userId: parts, balance: target.balance });
+    bot.sendMessage(parts, '🎉 እንኳን ደስ አለዎት! ' + parts + ' ብር ተጨምሯል። አዲስ ሂሳብ: ' + target.balance + ' ብር');
+    bot.editMessageText('✅ ለ ' + target.name + ' ' + parts + ' ብር ተሞልቷል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  } else if (parts === 'custom') {
+    adminPendingDepositUserId = parts;
+    const target = getUser(parts);
+    bot.sendMessage(ADMIN_ID, '✍️ ለ ' + target.name + ' የሚሞላውን ትክክለኛ የብር መጠን በቁጥር ይጻፉ (ለምሳሌ 70)፦');
+  } else if (parts === 'rej') {
+    bot.sendMessage(parts, '❌ የላኩት ደረሰኝ ውድቅ ተደርጓል።');
+    bot.editMessageText('❌ ውድቅ ተደርጓል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  } else if (parts === 'paid') {
+    bot.sendMessage(parts, '💸 የጠየቁት ' + parts + ' ብር ተልኳል!');
+    bot.editMessageText('✅ ' + parts + ' ብር ተከፍሏል።', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+  }
+});
 
 const rooms = {
-  '10': { active: false, closing: false, timer: 30, taken: [], players: {}, pot: 0, called: [], pendingWinners: [], winTimeout: null },
-  '20': { active: false, closing: false, timer: 30, taken: [], players: {}, pot: 0, called: [], pendingWinners: [], winTimeout: null },
-  '50': { active: false, closing: false, timer: 0, timerText: '🟢 እሁድ 10:00', taken: [], players: {}, pot: 0, called: [], pendingWinners: [], winTimeout: null }
+  '10': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
+  '20': { timer: 20, players: {}, taken: [], pot: 0, active: false, called: [] },
+  '50': { timer: 0, players: {}, taken: [], pot: 0, active: false, called: [] }
 };
+
 setInterval(() => {
   ['10', '20'].forEach((r) => {
     const room = rooms[r];
-    if (!room.active && !room.closing) {
-      if (room.timer > 0) {
-        room.timer--;
-      } else {
-        const totalCards = Object.values(room.players).reduce((sum, arr) => sum + arr.length, 0);
-        if (totalCards >= 2) {
-          startBingoGame(r);
-        } else {
-          room.timer = 30;
-        }
+    if (!room.active) {
+      room.timer--;
+      if (room.timer <= 0) {
+        if (Object.keys(room.players).length > 0) startBingoGame(r);
+        else room.timer = 20;
       }
     }
   });
-
-  const payload = {};
-  Object.keys(rooms).forEach((k) => {
-    const rm = rooms[k];
-    payload[k] = {
-      active: rm.active,
-      timer: rm.timer,
-      timerText: rm.timerText,
-      taken: rm.taken,
-      playersCount: Object.keys(rm.players).length,
-      pot: rm.pot,
-      called: rm.called
-    };
+  io.emit('lobby_state', {
+    '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
+    '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
+    '50': { timer: 0, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
-  io.emit('lobby_state', payload);
 }, 1000);
 
 function startBingoGame(r) {
   const room = rooms[r];
   room.active = true;
-  room.closing = false;
   room.called = [];
-  room.pendingWinners = [];
-  if (room.winTimeout) { clearTimeout(room.winTimeout); room.winTimeout = null; }
-  io.emit('game_started', { room: r, pot: room.pot, playersCount: Object.keys(room.players).length });
+  io.emit('game_started', { room: r });
   const interval = setInterval(() => {
     if (!room.active) return clearInterval(interval);
-    if (room.closing) return;
     let num;
     do { num = Math.floor(Math.random() * 75) + 1; } while (room.called.includes(num));
     room.called.push(num);
-    io.emit('number_called', {
-      room: r,
-      current: num,
-      called: room.called,
-      last5: room.called.slice(-6, -1).reverse(),
-      pot: room.pot,
-      playersCount: Object.keys(room.players).length
-    });
+    io.emit('number_called', { room: r, current: num, last5: room.called.slice(-6, -1).reverse() });
     if (room.called.length >= 75) {
-      room.active = false;
-      room.closing = false;
-      room.timer = 30;
-      room.taken = [];
-      room.players = {};
-      room.pot = 0;
-      room.called = [];
+      room.active = false; room.timer = 20; room.taken = []; room.players = {}; room.pot = 0; room.called = [];
       clearInterval(interval);
-      io.emit('game_over', {
-        room: r,
-        noWinner: true,
-        winners: [],
-        closingNumber: num,
-        callCount: 75,
-        calledList: [],
-        totalPrize: 0,
-        sharePrize: 0
-      });
     }
-  }, 5000);
+  }, 4000);
 }
-io.on('connection', (socket) => {
-  socket.on('register_user', (d) => {
-    const u = getUser(d.userId, d.firstName, d.username);
-    socket.emit('balance_update', u.balance);
-  });
 
+io.on('connection', (socket) => {
+  socket.on('register_user', (d) => { socket.emit('balance_update', getUser(d.userId, d.firstName, d.username).balance); });
   socket.on('pick_cartela', (d) => {
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
     if (!r || r.active || r.taken.includes(d.cartela)) return;
     if (u.balance < cost) return socket.emit('insufficient_balance', { required: cost });
-    u.balance -= cost;
-    r.taken.push(d.cartela);
-    r.pot += cost;
+    u.balance -= cost; r.taken.push(d.cartela); r.pot += cost;
     if (!r.players[d.userId]) r.players[d.userId] = [];
     r.players[d.userId].push(d.cartela);
-    saveUsers();
     socket.emit('balance_update', u.balance);
     socket.emit('cartela_picked', { cartela: d.cartela, mine: true });
     io.emit('cartela_taken_global', { room: String(d.room), cartela: d.cartela });
   });
-
-  socket.on('unpick_cartela', (d) => {
-    if (String(d.room) === '50') return;
-    const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
-    if (!r || r.active || !r.players[d.userId] || !r.players[d.userId].includes(d.cartela)) return;
-    r.players[d.userId] = r.players[d.userId].filter((c) => c !== d.cartela);
-    if (r.players[d.userId].length === 0) delete r.players[d.userId];
-    r.taken = r.taken.filter((c) => c !== d.cartela);
-    r.pot -= cost;
-    u.balance += cost;
-    saveUsers();
-    socket.emit('balance_update', u.balance);
-    socket.emit('cartela_unpicked', { cartela: d.cartela });
-    io.emit('cartela_freed_global', { room: String(d.room), cartela: d.cartela });
-  });
   socket.on('claim_bingo', (d) => {
-    const roomKey = String(d.room), r = rooms[roomKey], cardId = Number(d.cartela);
-    if (!r || !r.active) return;
-    const userCards = r.players[String(d.userId)] || [];
-    if (!userCards.includes(cardId)) return;
-
-    const markedNums = Array.isArray(d.marked) ? d.marked.map(Number) : [];
-    const board = generateCartela(cardId);
-    const flat = [];
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 5; col++) flat.push(board[row][col]);
+    const roomKey = String(d.room), r = rooms[roomKey];
+    if (!r || !r.active || !r.players[d.userId]) return;
+    let wonCard = null;
+    for (let i = 0; i < r.players[d.userId].length; i++) {
+      if (checkWin(r.players[d.userId][i], r.called)) { wonCard = r.players[d.userId][i]; break; }
     }
-
-    function isLineCalledAndMarked(line) {
-      return line.every((idx) => {
-        const val = flat[idx];
-        if (val === 'FREE') return true;
-        const n = Number(val);
-        return r.called.includes(n) && markedNums.includes(n);
-      });
-    }
-
-    let winLine = null;
-    if (roomKey === '50') {
-      const allIdx = Array.from({ length: 25 }, (_, i) => i);
-      if (isLineCalledAndMarked(allIdx)) winLine = allIdx;
-    } else {
-      for (const line of WIN_LINES) {
-        if (isLineCalledAndMarked(line)) {
-          winLine = line;
-          break;
-        }
-      }
-    }
-
-    if (!winLine) {
-      return socket.emit('bingo_not_yet', { cartela: cardId });
-    }
-    r.closing = true;
-    const alreadyClaimed = r.pendingWinners.some((w) => w.userId === String(d.userId) && w.cartela === cardId);
-    if (alreadyClaimed) return;
-
-    const u = getUser(d.userId);
-    const lastNum = r.called.at(-1);
-    r.pendingWinners.push({
-      userId: String(d.userId),
-      name: u.name,
-      username: u.username ? '@' + u.username : 'የለም',
-      cartela: cardId,
-      closingNumber: lastNum,
-      winLine: winLine
-    });
-
-    if (!r.winTimeout) {
-      r.winTimeout = setTimeout(() => {
-        const winners = r.pendingWinners;
-        const totalPrize = Math.floor(r.pot * 0.8);
-        const share = Math.floor(totalPrize / winners.length);
-        const closingNum = winners.at(0).closingNumber;
-        const calledSnapshot = r.called.slice();
-
-        winners.forEach((w) => {
-          const wu = getUser(w.userId);
-          wu.balance += share;
-          io.emit('balance_update_user', { userId: w.userId, balance: wu.balance });
-        });
-        saveUsers();
-
-        r.active = false;
-        r.closing = false;
-        r.timer = 30;
-        r.taken = [];
-        r.players = {};
-        r.pot = 0;
-        r.called = [];
-        r.pendingWinners = [];
-        r.winTimeout = null;
-
-        io.emit('game_over', {
-          room: roomKey,
-          winners: winners,
-          closingNumber: closingNum,
-          callCount: calledSnapshot.length,
-          calledList: calledSnapshot,
-          totalPrize: totalPrize,
-          sharePrize: share
-        });
-      }, 1500);
-    }
+    if (!wonCard) { delete r.players[d.userId]; return socket.emit('cartela_banned'); }
+    const u = getUser(d.userId), prize = Math.floor(r.pot * 0.8);
+    u.balance += prize;
+    r.active = false; r.timer = 20; r.taken = []; r.players = {}; r.pot = 0; r.called = [];
+    socket.emit('balance_update', u.balance);
+    io.emit('game_over', { room: roomKey, winnerName: u.name, winnerUsername: u.username ? '@' + u.username : 'የለም', winningCartela: wonCard, prize: prize });
   });
 });
-if (bot) {
-  bot.onText(/\/start/, (msg) => {
-    const chatId = msg.chat.id;
-    const u = getUser(chatId, msg.from.first_name, msg.from.username);
-    const gameUrl = WEB_APP_URL ? `${WEB_APP_URL}?uid=${chatId}` : '';
-    const opts = gameUrl
-      ? {
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: '🎮 ጨዋታ ክፈት (Play Bingo)', web_app: { url: gameUrl } }]
-            ]
-          }
-        }
-      : {};
-    bot.sendMessage(
-      chatId,
-      `🎱 እንኳን ደህና መጡ ወደ AHADU BINGO!\n💰 ቀሪ ሂሳብ: ${u.balance} ብር${gameUrl ? '' : '\n\n⚠️ እባክዎ ሰርቨር ላይ WEB_APP_URL ያስገቡ።'}`,
-      opts
-    );
-  });
-
-  bot.onText(/\/balance/, (msg) => {
-    const chatId = msg.chat.id;
-    const u = getUser(chatId, msg.from.first_name, msg.from.username);
-    bot.sendMessage(chatId, `💰 የአሁኑ ቀሪ ሂሳብዎ: *${u.balance} ብር*`, { parse_mode: 'Markdown' });
-  });
-}
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('AHADU BINGO Server running on port ' + PORT));
+server.listen(PORT, () => console.log('Ahadu Bingo Server running on port ' + PORT));
