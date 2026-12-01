@@ -313,7 +313,6 @@ function getSundayStatus() {
     }
   }
 
-  const isOpen = isSunday && hour >= 6 && hour < 16;
   const target = new Date(ethNow);
   const daysUntilSunday = (7 - ethNow.getDay()) % 7;
   target.setDate(ethNow.getDate() + daysUntilSunday);
@@ -326,7 +325,7 @@ function getSundayStatus() {
   const m = Math.floor((diff / 60000) % 60);
   const s = Math.floor((diff / 1000) % 60);
   const txt = d + 'ቀ : ' + h + 'ሰ : ' + m + 'ደ : ' + s + 'ሴ';
-  return { isOpen: isOpen, text: isOpen ? '🟢 ' + txt : '🔒 ' + txt };
+  return { isOpen: true, text: '🟢 ' + txt };
 }
 
 setInterval(() => {
@@ -347,7 +346,7 @@ setInterval(() => {
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
     '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
-    '50': { timerText: sunInfo.text, isOpen: sunInfo.isOpen, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+    '50': { timerText: sunInfo.text, isOpen: true, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
 function startBingoGame(r) {
@@ -403,7 +402,6 @@ io.on('connection', (socket) => {
   socket.on('pick_cartela', (d) => {
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
     if (!r || r.active || r.taken.includes(d.cartela)) return;
-    if (String(d.room) === '50' && !getSundayStatus().isOpen) return;
     if (u.balance < cost) return socket.emit('insufficient_balance', { required: cost });
     u.balance -= cost; r.taken.push(d.cartela); r.pot += cost;
     if (!r.players[d.userId]) r.players[d.userId] = [];
