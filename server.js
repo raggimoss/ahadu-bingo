@@ -112,6 +112,10 @@ function getWinDetails(cardId, calledList, roomKey, markedNums) {
     }
   }
 
+  const lastNum = Number(calledList.at(-1));
+  const lastNumInWinLine = winLine.some((idx) => Number(flat.at(idx)) === lastNum);
+  if (!lastNumInWinLine) return null;
+
   const marked = Array.isArray(markedNums) ? markedNums.map(Number) : [];
   const allMarked = winLine.every((idx) => {
     const val = flat.at(idx);
