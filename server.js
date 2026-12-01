@@ -14,16 +14,6 @@ const ADMIN_ID = process.env.ADMIN_ID;
 const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 
-if (WEBAPP_URL.startsWith('https://')) {
-  bot.setChatMenuButton({
-    menu_button: {
-      type: 'web_app',
-      text: '▶️ Play',
-      web_app: { url: WEBAPP_URL }
-    }
-  }).catch(() => {});
-}
-
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
@@ -33,7 +23,7 @@ let adminPendingDepositUserId = null;
 function getUser(id, name, username) {
   const key = String(id);
   if (!users[key]) {
-    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 10, step: null, withdrawAmount: 0, withdrawMethod: '', depositMethod: '' };
+    users[key] = { id: key, name: name || 'ተጫዋች', username: username || '', balance: 0, step: null, withdrawAmount: 0, withdrawMethod: '' };
   } else {
     if (name && name !== 'ተጫዋች') users[key].name = name;
     if (username) users[key].username = username;
@@ -66,26 +56,7 @@ function generateCartela(cardId) {
   }
   return board;
 }
-const ALL_WIN_LINES = [
-  Array.of(0, 1, 2, 3, 4),
-  Array.of(5, 6, 7, 8, 9),
-  Array.of(10, 11, 12, 13, 14),
-  Array.of(15, 16, 17, 18, 19),
-  Array.of(20, 21, 22, 23, 24),
-  Array.of(0, 5, 10, 15, 20),
-  Array.of(1, 6, 11, 16, 21),
-  Array.of(2, 7, 12, 17, 22),
-  Array.of(3, 8, 13, 18, 23),
-  Array.of(4, 9, 14, 19, 24),
-  Array.of(0, 6, 12, 18, 24),
-  Array.of(4, 8, 12, 16, 20),
-  Array.of(0, 4, 20, 24),
-  Array.of(6, 8, 16, 18)
-];
-
-function getWinDetails(cardId, calledList, roomKey) {
-  if (!calledList || calledList.length === 0) return null;
-  const board = generateCartela(cardId);
+function getWinningPattern(board, calledList, roomKey) {
   const flat = [];
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
@@ -93,35 +64,62 @@ function getWinDetails(cardId, calledList, roomKey) {
     }
   }
 
-  const lastNum = Number(calledList.at(-1));
-  const prevList = calledList.slice(0, -1);
-
-  function isLineComplete(line, list) {
-    return line.every((idx) => {
-      const val = flat.at(idx);
-      return val === 'FREE' || list.includes(Number(val));
-    });
+  function has(idx) {
+    const val = flat.at(idx);
+    return val === 'FREE' || calledList.includes(Number(val));
   }
 
   if (String(roomKey) === '50') {
     const allIdx = [];
-    for (let i = 0; i < 25; i++) allIdx.push(i);
-    const fullNow = isLineComplete(allIdx, calledList);
-    const fullBefore = isLineComplete(allIdx, prevList);
-    if (fullNow && !fullBefore) return allIdx;
-    return null;
+    for (let i = 0; i < 25; i++) {
+      if (!has(i)) return null;
+      allIdx.push(i);
+    }
+    return allIdx;
   }
 
-  for (let i = 0; i < ALL_WIN_LINES.length; i++) {
-    const line = ALL_WIN_LINES[i];
-    const containsLastNum = line.some((idx) => Number(flat.at(idx)) === lastNum);
-    if (!containsLastNum) continue;
-    if (isLineComplete(line, calledList) && !isLineComplete(line, prevList)) {
-      return line;
+  if (has(0) && has(1) && has(2) && has(3) && has(4)) return Array.of(0, 1, 2, 3, 4);
+  if (has(5) && has(6) && has(7) && has(8) && has(9)) return Array.of(5, 6, 7, 8, 9);
+  if (has(10) && has(11) && has(12) && has(13) && has(14)) return Array.of(10, 11, 12, 13, 14);
+  if (has(15) && has(16) && has(17) && has(18) && has(19)) return Array.of(15, 16, 17, 18, 19);
+  if (has(20) && has(21) && has(22) && has(23) && has(24)) return Array.of(20, 21, 22, 23, 24);
+
+  if (has(0) && has(5) && has(10) && has(15) && has(20)) return Array.of(0, 5, 10, 15, 20);
+  if (has(1) && has(6) && has(11) && has(16) && has(21)) return Array.of(1, 6, 11, 16, 21);
+  if (has(2) && has(7) && has(12) && has(17) && has(22)) return Array.of(2, 7, 12, 17, 22);
+  if (has(3) && has(8) && has(13) && has(18) && has(23)) return Array.of(3, 8, 13, 18, 23);
+  if (has(4) && has(9) && has(14) && has(19) && has(24)) return Array.of(4, 9, 14, 19, 24);
+
+  if (has(0) && has(6) && has(12) && has(18) && has(24)) return Array.of(0, 6, 12, 18, 24);
+  if (has(4) && has(8) && has(12) && has(16) && has(20)) return Array.of(4, 8, 12, 16, 20);
+
+  if (has(0) && has(4) && has(20) && has(24)) return Array.of(0, 4, 20, 24);
+
+  return null;
+}
+
+function getWinDetails(cardId, calledList, roomKey) {
+  if (!calledList || calledList.length === 0) return null;
+  const board = generateCartela(cardId);
+  const winLine = getWinningPattern(board, calledList, roomKey);
+  if (!winLine) return null;
+
+  const lastNum = Number(calledList.at(-1));
+  const flat = [];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      flat.push(board.at(r).at(c));
     }
   }
 
-  return null;
+  const lastNumInWinLine = winLine.some((idx) => Number(flat.at(idx)) === lastNum);
+  if (!lastNumInWinLine) return null;
+
+  const prevList = calledList.slice(0, -1);
+  const wonBefore = getWinningPattern(board, prevList, roomKey);
+  if (wonBefore) return null;
+
+  return winLine;
 }
 
 const mainMenu = {
@@ -138,18 +136,7 @@ const mainMenu = {
 
 bot.onText(/\/start/, (msg) => {
   const user = getUser(msg.from.id, msg.from.first_name, msg.from.username);
-  const personalUrl = WEBAPP_URL + (WEBAPP_URL.includes('?') ? '&' : '?') + 'uid=' + user.id;
-  if (personalUrl.startsWith('https://')) {
-    bot.setChatMenuButton({
-      chat_id: msg.chat.id,
-      menu_button: { type: 'web_app', text: '▶️ Play', web_app: { url: personalUrl } }
-    }).catch(() => {});
-  }
-  bot.sendMessage(
-    msg.chat.id,
-    'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n🎁 የእንኳን ደህና መጡ 10 ብር ቦነስ ተሰጥቶዎታል!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር\n\nጨዋታውን ለመጀመር ከታች ያለውን ▶️ Play ይጫኑ፦',
-    mainMenu
-  );
+  bot.sendMessage(msg.chat.id, 'እንኳን ወደ AHADU BINGO (አሀዱ ቢንጎ) በደህና መጡ ' + user.name + '!\n\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር', mainMenu);
 });
 bot.on('message', (msg) => {
   const chatId = msg.chat.id, text = msg.text;
@@ -172,39 +159,28 @@ bot.on('message', (msg) => {
 
   if (text === '🎮 Start (ጨዋታ ጀምር)') {
     const personalUrl = WEBAPP_URL + (WEBAPP_URL.includes('?') ? '&' : '?') + 'uid=' + user.id;
-    bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nወደ ጨዋታው ለመግባት ከታች ያለውን ይጫኑ፦', {
-      reply_markup: { inline_keyboard: [[{ text: '▶️ Play (ጨዋታውን ክፈት)', web_app: { url: personalUrl } }]] }
+    bot.sendMessage(chatId, 'የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።\nጨዋታውን ለመክፈት ከታች ያለውን ይጫኑ፦', {
+      reply_markup: { inline_keyboard: [[{ text: '🎱 AHADU BINGOን ክፈት', web_app: { url: personalUrl } }]] }
     });
   } else if (text === '💳 ቀሪ ሂሳብ (Balance)') {
     user.step = null;
     bot.sendMessage(chatId, '💳 የእርስዎ ቀሪ ሂሳብ: ' + user.balance + ' ብር ነው።', mainMenu);
   } else if (text === '💰 ገቢ ለማድረግ (Deposit)') {
-    user.step = null;
-    bot.sendMessage(chatId, '💳 ገቢ ማድረግ የሚፈልጉትን መንገድ ይምረጡ፦', {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'dmethod_telebirr' }],
-          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'dmethod_cbe' }]
-        ]
-      }
-    });
+    user.step = 'WAIT_DEPOSIT';
+    const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
+    const tbName = process.env.TELEBIRR_NAME || 'ሞገስ ግርማይ ረዳ';
+    const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
+    const cbeName = process.env.CBE_NAME || 'ሞገስ ግርማይ ረዳ';
+    bot.sendMessage(chatId, '💳 ገቢ ለማድረግ ከታች ባሉት አካውንቶች ብር ያስገቡ፦\n\n📱 በቴሌብር:\nቁጥር: ' + tbNum + '\nስም: ' + tbName + '\n\n🏦 በንግድ ባንክ (CBE):\nአካውንት: ' + cbeAcc + '\nስም: ' + cbeName + '\n\n✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ይላኩ፦');
   } else if (text === '💸 ብር ለማውጣት (Withdraw)') {
     if (user.balance < 30) return bot.sendMessage(chatId, '⚠️ ዝቅተኛው የወጪ መጠን 30 ብር ነው። ከ30 ብር በታች ማውጣት አይቻልም!\nቀሪ ሂሳብዎ: ' + user.balance + ' ብር');
-    user.step = null;
-    bot.sendMessage(chatId, '💸 ብር ማውጣት የሚፈልጉት በየትኛው ነው? ይምረጡ፦', {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'wmethod_telebirr' }],
-          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'wmethod_cbe' }]
-        ]
-      }
-    });
+    user.step = 'WAIT_WITHDRAW_AMOUNT';
+    bot.sendMessage(chatId, 'ማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ዝቅተኛው 30 ብር / ያለዎት ሂሳብ: ' + user.balance + ' ብር)፦');
   } else if (user.step === 'WAIT_DEPOSIT') {
     user.step = null;
     const uname = user.username ? ' (@' + user.username + ')' : '';
-    const dMethod = user.depositMethod ? ' (' + user.depositMethod + ')' : '';
     bot.sendMessage(chatId, '✅ ደረሰኝዎ ደርሶናል። በጥቂት ሰከንዶች ውስጥ ሂሳብዎ ይሞላል።');
-    bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!' + dMethod + '\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
+    bot.sendMessage(ADMIN_ID, '🔔 አዲስ የገቢ ጥያቄ!\nተጫዋች: ' + user.name + uname + ' (ID: ' + user.id + ')\nደረሰኝ:\n' + text, {
       reply_markup: {
         inline_keyboard: [
           [{ text: '✅ 50 ብር', callback_data: 'dep_' + user.id + '_50' }, { text: '✅ 100 ብር', callback_data: 'dep_' + user.id + '_100' }, { text: '✅ 200 ብር', callback_data: 'dep_' + user.id + '_200' }],
@@ -216,12 +192,15 @@ bot.on('message', (msg) => {
     const amount = parseFloat(text);
     if (isNaN(amount) || amount < 30 || amount > user.balance) return bot.sendMessage(chatId, '⚠️ ከ30 ብር በታች ማውጣት አይቻልም! እባክዎ ከ30 እስከ ' + user.balance + ' ብር ያለ ትክክለኛ መጠን ያስገቡ፦');
     user.withdrawAmount = amount;
-    user.step = 'WAIT_WITHDRAW_ACCOUNT';
-    if (user.withdrawMethod === 'CBE') {
-      bot.sendMessage(chatId, '🏦 የንግድ ባንክ (CBE) አካውንት ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦');
-    } else {
-      bot.sendMessage(chatId, '📱 ብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦');
-    }
+    user.step = 'WAIT_WITHDRAW_METHOD';
+    bot.sendMessage(chatId, 'ብሩ በየትኛው እንዲላክልዎ ይፈልጋሉ? ይምረጡ፦', {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📱 በቴሌብር (Telebirr)', callback_data: 'wmethod_telebirr' }],
+          [{ text: '🏦 በንግድ ባንክ (CBE)', callback_data: 'wmethod_cbe' }]
+        ]
+      }
+    });
   } else if (user.step === 'WAIT_WITHDRAW_ACCOUNT') {
     if (user.balance < user.withdrawAmount) {
       user.step = null;
@@ -244,47 +223,16 @@ bot.on('callback_query', (query) => {
   const targetUserId = parts.at(1);
   const val = parts.at(2);
 
-  if (action === 'dmethod') {
+  if (action === 'wmethod') {
     const u = getUser(query.from.id, query.from.first_name, query.from.username);
-    u.step = 'WAIT_DEPOSIT';
-    if (targetUserId === 'telebirr') {
-      u.depositMethod = 'Telebirr';
-      const tbNum = process.env.TELEBIRR_NUMBER || '0919946150';
-      const tbName = process.env.TELEBIRR_NAME || 'ሞገስ ግርማይ ረዳ';
-      bot.editMessageText(
-        '📱 <b>በቴሌብር (Telebirr) ገቢ ለማድረግ</b>\n\n' +
-        'ቁጥሩን ሲነኩት Copy ይሆናል 👇\n' +
-        'ቁጥር: <code>' + tbNum + '</code>\n' +
-        'ስም: ' + tbName + '\n\n' +
-        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ይላኩ፦',
-        { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'HTML' }
-      );
-    } else if (targetUserId === 'cbe') {
-      u.depositMethod = 'CBE';
-      const cbeAcc = process.env.CBE_ACCOUNT || '1000786167136';
-      const cbeName = process.env.CBE_NAME || 'ሞገስ ግርማይ ረዳ';
-      bot.editMessageText(
-        '🏦 <b>በንግድ ባንክ (CBE) ገቢ ለማድረግ</b>\n\n' +
-        'አካውንቱን ሲነኩት Copy ይሆናል 👇\n' +
-        'አካውንት: <code>' + cbeAcc + '</code>\n' +
-        'ስም: ' + cbeName + '\n\n' +
-        '✅ ብሩን ካስገቡ በኋላ የደረሰኙን ጽሁፍ (SMS) ይላኩ፦',
-        { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'HTML' }
-      );
-    }
-  } else if (action === 'wmethod') {
-    const u = getUser(query.from.id, query.from.first_name, query.from.username);
-    if (u.balance < 30) {
-      u.step = null;
-      return bot.editMessageText('⚠️ ዝቅተኛው የወጪ መጠን 30 ብር ነው።\nቀሪ ሂሳብዎ: ' + u.balance + ' ብር', { chat_id: query.message.chat.id, message_id: query.message.message_id });
-    }
-    u.step = 'WAIT_WITHDRAW_AMOUNT';
     if (targetUserId === 'telebirr') {
       u.withdrawMethod = 'Telebirr';
-      bot.editMessageText('📱 በቴሌብር (Telebirr) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      u.step = 'WAIT_WITHDRAW_ACCOUNT';
+      bot.editMessageText('📱 በቴሌብር ተመርጧል።\n\nብሩ የሚላክበትን የቴሌብር ስልክ ቁጥር ይጻፉ፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     } else if (targetUserId === 'cbe') {
       u.withdrawMethod = 'CBE';
-      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nማውጣት የሚፈልጉትን የብር መጠን ይጻፉ (ከ30 እስከ ' + u.balance + ' ብር)፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      u.step = 'WAIT_WITHDRAW_ACCOUNT';
+      bot.editMessageText('🏦 በንግድ ባንክ (CBE) ተመርጧል።\n\nየንግድ ባንክ (CBE) አካውንት ቁጥርዎን እና ሙሉ ስምዎን ይጻፉ፦', { chat_id: query.message.chat.id, message_id: query.message.message_id });
     }
   } else if (action === 'dep') {
     const target = getUser(targetUserId);
@@ -327,6 +275,7 @@ function getSundayStatus() {
     }
   }
 
+  const isOpen = isSunday && hour >= 6 && hour < 16;
   const target = new Date(ethNow);
   const daysUntilSunday = (7 - ethNow.getDay()) % 7;
   target.setDate(ethNow.getDate() + daysUntilSunday);
@@ -339,7 +288,7 @@ function getSundayStatus() {
   const m = Math.floor((diff / 60000) % 60);
   const s = Math.floor((diff / 1000) % 60);
   const txt = d + 'ቀ : ' + h + 'ሰ : ' + m + 'ደ : ' + s + 'ሴ';
-  return { isOpen: true, text: '🟢 ' + txt };
+  return { isOpen: isOpen, text: isOpen ? '🟢 ' + txt : '🔒 ' + txt };
 }
 
 setInterval(() => {
@@ -359,7 +308,7 @@ setInterval(() => {
   io.emit('lobby_state', {
     '10': { timer: rooms['10'].timer, playersCount: Object.keys(rooms['10'].players).length, pot: rooms['10'].pot, active: rooms['10'].active, taken: rooms['10'].taken, called: rooms['10'].called },
     '20': { timer: rooms['20'].timer, playersCount: Object.keys(rooms['20'].players).length, pot: rooms['20'].pot, active: rooms['20'].active, taken: rooms['20'].taken, called: rooms['20'].called },
-    '50': { timerText: sunInfo.text, isOpen: true, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
+    '50': { timerText: sunInfo.text, isOpen: sunInfo.isOpen, playersCount: Object.keys(rooms['50'].players).length, pot: rooms['50'].pot, active: rooms['50'].active, taken: rooms['50'].taken, called: rooms['50'].called }
   });
 }, 1000);
 function startBingoGame(r) {
@@ -415,6 +364,7 @@ io.on('connection', (socket) => {
   socket.on('pick_cartela', (d) => {
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
     if (!r || r.active || r.taken.includes(d.cartela)) return;
+    if (String(d.room) === '50' && !getSundayStatus().isOpen) return;
     if (u.balance < cost) return socket.emit('insufficient_balance', { required: cost });
     u.balance -= cost; r.taken.push(d.cartela); r.pot += cost;
     if (!r.players[d.userId]) r.players[d.userId] = [];
@@ -424,7 +374,6 @@ io.on('connection', (socket) => {
     io.emit('cartela_taken_global', { room: String(d.room), cartela: d.cartela });
   });
   socket.on('unpick_cartela', (d) => {
-    if (String(d.room) === '50') return;
     const r = rooms[String(d.room)], u = getUser(d.userId), cost = Number(d.room);
     if (!r || r.active || !r.players[d.userId] || !r.players[d.userId].includes(d.cartela)) return;
     r.players[d.userId] = r.players[d.userId].filter((c) => c !== d.cartela);
