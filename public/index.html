@@ -48,7 +48,7 @@
     .call-circle { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fef08a, #facc15 55%, #ca8a04); border: 2.5px solid #fff; box-shadow: 0 0 12px rgba(250, 204, 21, 0.65); display: flex; flex-direction: column; justify-content: center; align-items: center; color: #000; }
     .call-circle-label { font-size: 8.5px; font-weight: 900; opacity: 0.85; line-height: 1; }
     .current-num { font-size: 16.5px; font-weight: 900; color: #000; line-height: 1.15; }
-    .play-layout { display: flex; gap: 6px; align-items: stretch; }
+    .play-layout { display: flex; gap: 6px; align-items: stretch; min-height: 410px; }
     .play-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
     .play-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .master-board { flex: 1; display: flex; flex-direction: column; background: #1e293b; border: 1px solid #334155; padding: 4px; border-radius: 9px; }
@@ -177,7 +177,13 @@
   const socket = io();
   const uObj = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
   const userId = String(new URLSearchParams(window.location.search).get('uid') || uObj.id || 'test_user_1');
-  let currentRoom = null, myCartelas = [], state = {}, isMuted = false, isAutoMark = false, lastCalledList = [], winAutoTimer = null;
+  let currentRoom = null, roomCartelas = { '10': [], '20': [], '50': [] }, state = {}, isMuted = false, isAutoMark = false, lastCalledList = [], winAutoTimer = null;
+
+  function getMyCards() {
+    if (!currentRoom) return [];
+    if (!roomCartelas[currentRoom]) roomCartelas[currentRoom] = [];
+    return roomCartelas[currentRoom];
+  }
 
   const activePlayer = new Audio();
   const goodBingoAudio = new Audio('/sounds/good_bingo.m4a?v=3');
@@ -224,8 +230,9 @@
     if (n <= 60) return 'G-' + n;
     return 'O-' + n;
   }
-  function generateCartela(cardId) {
-    let seed = Number(cardId) * 9301 + 49297;
+  function generateCartela(cardId, roomKey) {
+    const roomOffset = Number(roomKey || currentRoom || 10) * 100003;
+    let seed = (Number(cardId) + roomOffset) * 9301 + 49297;
     function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
     const ranges = [{ min: 1, max: 15 }, { min: 16, max: 30 }, { min: 31, max: 45 }, { min: 46, max: 60 }, { min: 61, max: 75 }];
     const cols = [];
@@ -264,7 +271,7 @@
   function canCardWinRightNow(cardId, calledList) {
     if (!calledList || calledList.length === 0) return false;
     const markedNums = getMarkedNumsForCard(cardId);
-    const board = generateCartela(cardId);
+    const board = generateCartela(cardId, currentRoom);
     const flat = [];
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) flat.push(board[r][c]);
@@ -313,8 +320,8 @@
   function renderMyBoards() {
     const wrap = document.getElementById('my-boards');
     wrap.innerHTML = '';
-    myCartelas.forEach(function(cid) {
-      const board = generateCartela(cid);
+    getMyCards().forEach(function(cid) {
+      const board = generateCartela(cid, currentRoom);
       const card = document.createElement('div');
       card.className = 'bingo-card';
       card.id = 'bingo-card-' + cid;
@@ -362,8 +369,8 @@
       wrap.appendChild(card);
     });
   }
-  function buildWinningCardHtml(cardId, winLine, calledList) {
-    const board = generateCartela(cardId);
+  function buildWinningCardHtml(cardId, winLine, calledList, roomKey) {
+    const board = generateCartela(cardId, roomKey || currentRoom);
     const winSet = winLine || [];
     const called = calledList || [];
     let html = '<div class="win-board-wrap"><div class="win-b-grid">';
@@ -466,6 +473,7 @@
   function openRoom(amt) {
     const rKey = String(amt);
     currentRoom = rKey;
+    updateBottomBadges();
     const info = state[currentRoom];
     document.getElementById('home-view').classList.add('hidden');
     document.getElementById('play-view').classList.add('hidden');
@@ -500,13 +508,14 @@
     document.getElementById('live-players').innerText = playersCount || 0;
     renderMasterBoard(lastCalledList);
     renderMyBoards();
-    const hasCards = myCartelas.length > 0;
+    const hasCards = getMyCards().length > 0;
     document.getElementById('spectate-note').classList.toggle('hidden', hasCards);
     if (autoBtn) autoBtn.classList.toggle('hidden', !hasCards);
   }
 
   function goHome() {
     currentRoom = null;
+    updateBottomBadges();
     document.getElementById('home-view').classList.remove('hidden');
     document.getElementById('select-view').classList.add('hidden');
     document.getElementById('play-view').classList.add('hidden');
@@ -515,24 +524,27 @@
 
   function updateBottomBadges() {
     const el = document.getElementById('selected-badges');
-    if (myCartelas.length === 0) el.innerText = 'ምንም';
-    else el.innerHTML = myCartelas.map(function(c) { return '<span class="mini-badge">#' + c + '</span>'; }).join('');
+    const cards = getMyCards();
+    if (cards.length === 0) el.innerText = 'ምንም';
+    else el.innerHTML = cards.map(function(c) { return '<span class="mini-badge">#' + c + '</span>'; }).join('');
   }
 
   function renderGrid(taken) {
     taken = taken || [];
+    const cards = getMyCards();
     const grid = document.getElementById('cartela-grid');
     grid.innerHTML = '';
     for (let i = 1; i <= 400; i++) {
       const btn = document.createElement('button');
-      const mine = myCartelas.includes(i), isT = taken.includes(i) && !mine;
+      const mine = cards.includes(i), isT = taken.includes(i) && !mine;
       btn.id = 'cbtn-' + i;
       btn.className = 'c-btn' + (mine ? ' mine' : '') + (isT ? ' taken' : '');
       btn.innerText = i;
       btn.onclick = function() {
         const bEl = document.getElementById('cbtn-' + i);
         if (bEl && bEl.classList.contains('taken')) return alert('ይህ ካርቴላ ተይዟል!');
-        if (myCartelas.includes(i)) {
+        const curCards = getMyCards();
+        if (curCards.includes(i)) {
           if (String(currentRoom) === '50') {
             return alert('⚠️ በ50 ብር የእሁድ ልዩ ጨዋታ የያዙትን ካርቴላ መመለስ አይቻልም!');
           }
@@ -541,7 +553,7 @@
         }
         const bal = parseFloat(document.getElementById('bal').innerText) || 0;
         if (bal < Number(currentRoom)) return alert('⚠️ በቂ ሂሳብ የለዎትም! እባክዎ መጀመሪያ ቦቱ ላይ ገቢ ያድርጉ።');
-        if (myCartelas.length >= 2) return alert('ከ2 ካርቴላ በላይ መያዝ አይችሉም!');
+        if (curCards.length >= 2) return alert('ከ2 ካርቴላ በላይ መያዝ አይችሉም!');
         socket.emit('pick_cartela', { userId: userId, room: currentRoom, cartela: i });
       };
       grid.appendChild(btn);
@@ -557,22 +569,25 @@
 
   socket.on('insufficient_balance', function() { alert('⚠️ በቂ ሂሳብ የለዎትም!'); });
   socket.on('cartela_picked', function(d) {
-    if (d.mine) {
-      if (!myCartelas.includes(d.cartela)) myCartelas.push(d.cartela);
+    if (d.mine && currentRoom) {
+      const cards = getMyCards();
+      if (!cards.includes(d.cartela)) cards.push(d.cartela);
       updateBottomBadges();
       updateSingleCartelaBtn(d.cartela, 'mine');
     }
   });
   socket.on('cartela_unpicked', function(d) {
-    myCartelas = myCartelas.filter(function(c) { return c !== d.cartela; });
-    updateBottomBadges();
-    updateSingleCartelaBtn(d.cartela, 'free');
+    if (currentRoom) {
+      roomCartelas[currentRoom] = getMyCards().filter(function(c) { return c !== d.cartela; });
+      updateBottomBadges();
+      updateSingleCartelaBtn(d.cartela, 'free');
+    }
   });
   socket.on('cartela_taken_global', function(d) {
     if (currentRoom === String(d.room) && !document.getElementById('select-view').classList.contains('hidden')) {
       const t = state[currentRoom] ? state[currentRoom].taken : [];
       if (!t.includes(d.cartela)) t.push(d.cartela);
-      if (!myCartelas.includes(d.cartela)) updateSingleCartelaBtn(d.cartela, 'taken');
+      if (!getMyCards().includes(d.cartela)) updateSingleCartelaBtn(d.cartela, 'taken');
     }
   });
   socket.on('cartela_freed_global', function(d) {
@@ -580,7 +595,7 @@
       let t = state[currentRoom] ? state[currentRoom].taken : [];
       t = t.filter(function(c) { return c !== d.cartela; });
       if (state[currentRoom]) state[currentRoom].taken = t;
-      if (!myCartelas.includes(d.cartela)) updateSingleCartelaBtn(d.cartela, 'free');
+      if (!getMyCards().includes(d.cartela)) updateSingleCartelaBtn(d.cartela, 'free');
     }
   });
   socket.on('game_started', function(d) {
@@ -603,8 +618,11 @@
     alert('⚠️ ካርቴላ #' + d.cartela + ' ገና ሙሉ መስመር አልዘጋም ወይም የዘለሉት (ያልመዘገቡት) ቁጥር አለ!');
   });
   socket.on('game_over', function(d) {
-    myCartelas = []; lastCalledList = []; updateBottomBadges();
-    if (currentRoom === String(d.room)) {
+    const rKey = String(d.room);
+    if (roomCartelas[rKey]) roomCartelas[rKey] = [];
+    if (currentRoom === rKey) {
+      lastCalledList = [];
+      updateBottomBadges();
       const winners = d.winners || [];
       const isNoWinner = d.noWinner || winners.length === 0;
       const countTxt = d.callCount ? ' (' + d.callCount + 'ኛ ጥሪ)' : '';
@@ -623,7 +641,7 @@
         document.getElementById('w-swipe-hint').classList.toggle('hidden', winners.length <= 1);
 
         const listHtml = winners.map(function(w, idx) {
-          const boardHtml = buildWinningCardHtml(w.cartela, w.winLine, d.calledList);
+          const boardHtml = buildWinningCardHtml(w.cartela, w.winLine, d.calledList, rKey);
           const badge = winners.length > 1 ? '<span style="background:#facc15; color:#000; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:900;">' + (idx + 1) + ' / ' + winners.length + '</span>' : '';
           return '<div class="winner-box-item">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><span>👤 ስም: <b>' + w.name + '</b> <span style="color:#38bdf8; font-size:11px;">(' + w.username + ')</span></span>' + badge + '</div>' +
