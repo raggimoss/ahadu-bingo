@@ -30,8 +30,9 @@ function getUser(id, name, username) {
   }
   return users[key];
 }
-function generateCartela(cardId) {
-  let seed = Number(cardId) * 9301 + 49297;
+function generateCartela(cardId, roomKey) {
+  const roomOffset = Number(roomKey || 10) * 100003;
+  let seed = (Number(cardId) + roomOffset) * 9301 + 49297;
   function rand() {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
@@ -100,7 +101,7 @@ function getWinningPattern(board, calledList, roomKey) {
 
 function getWinDetails(cardId, calledList, roomKey, markedNums) {
   if (!calledList || calledList.length === 0) return null;
-  const board = generateCartela(cardId);
+  const board = generateCartela(cardId, roomKey);
   const winLine = getWinningPattern(board, calledList, roomKey);
   if (!winLine) return null;
 
@@ -330,7 +331,8 @@ setInterval(() => {
     if (!room.active) {
       room.timer--;
       if (room.timer <= 0) {
-        if (Object.keys(room.players).length > 0) startBingoGame(r);
+        const totalCards = Object.values(room.players).reduce((sum, arr) => sum + arr.length, 0);
+        if (totalCards >= 2) startBingoGame(r);
         else room.timer = 30;
       }
     }
