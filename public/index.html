@@ -297,6 +297,89 @@
     }
     return false;
   }
+  function checkMissedBingoButtons(calledList) {
+    myCartelas.forEach(function(cid) {
+      const btn = document.getElementById('bingo-btn-' + cid);
+      if (!btn) return;
+      if (canCardWinRightNow(cid, calledList)) {
+        btn.classList.add('missed-alert');
+      } else {
+        btn.classList.remove('missed-alert');
+      }
+    });
+  }
+
+  function toggleAutoMark() {
+    isAutoMark = !isAutoMark;
+    const btn = document.getElementById('auto-mark-toggle-btn');
+    if (isAutoMark) {
+      btn.innerText = '🤖 Auto: ON';
+      btn.classList.add('on');
+    } else {
+      btn.innerText = '🤖 Auto: OFF';
+      btn.classList.remove('on');
+    }
+  }
+
+  function autoMarkNewNumber(num) {
+    if (!isAutoMark || !num) return;
+    document.querySelectorAll('#my-boards .b-cell[data-num="' + num + '"]').forEach(function(el) {
+      el.classList.add('marked');
+    });
+    checkMissedBingoButtons(lastCalledList);
+  }
+
+  function renderMyBoards() {
+    const wrap = document.getElementById('my-boards');
+    wrap.innerHTML = '';
+    myCartelas.forEach(function(cid) {
+      const board = generateCartela(cid);
+      const card = document.createElement('div');
+      card.className = 'bingo-card';
+      card.id = 'bingo-card-' + cid;
+      card.innerHTML = '<div class="card-label">ካርቴላ #' + cid + '</div>';
+      const grid = document.createElement('div');
+      grid.className = 'b-grid';
+      ['B', 'I', 'N', 'G', 'O'].forEach(function(ltr) {
+        const h = document.createElement('div');
+        h.className = 'b-head bh-' + ltr; h.innerText = ltr;
+        grid.appendChild(h);
+      });
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const val = board[r][c];
+          const cell = document.createElement('div');
+          if (val === 'FREE') {
+            cell.className = 'b-cell free marked';
+            cell.innerText = 'FREE';
+          } else {
+            cell.className = 'b-cell';
+            cell.setAttribute('data-num', val);
+            cell.innerText = val;
+            cell.onclick = function() {
+              const isMarked = !cell.classList.contains('marked');
+              document.querySelectorAll('#my-boards .b-cell[data-num="' + val + '"]').forEach(function(el) {
+                el.classList.toggle('marked', isMarked);
+              });
+              checkMissedBingoButtons(lastCalledList);
+            };
+          }
+          grid.appendChild(cell);
+        }
+      }
+      card.appendChild(grid);
+      const bBtn = document.createElement('button');
+      bBtn.className = 'card-bingo-btn';
+      bBtn.id = 'bingo-btn-' + cid;
+      bBtn.innerText = '🎉 BINGO (#' + cid + ')';
+      bBtn.onclick = function() {
+        const marked = getMarkedNumsForCard(cid);
+        socket.emit('claim_bingo', { userId: userId, room: currentRoom, cartela: cid, marked: marked });
+      };
+      card.appendChild(bBtn);
+      wrap.appendChild(card);
+    });
+  }
   function buildWinningCardHtml(cardId, winLine, calledList) {
     const board = generateCartela(cardId);
     const winSet = winLine || [];
